@@ -1,0 +1,6 @@
+NV Literata: Literata (https://github.com/googlefonts/literata) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Literata-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Literata-Regular.ttf
+NV_Literata-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Literata-Bold.ttf
+NV_Literata-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Literata-Italic.ttf
+NV_Literata-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Literata-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/googlefonts/literata/main/OFL.txt

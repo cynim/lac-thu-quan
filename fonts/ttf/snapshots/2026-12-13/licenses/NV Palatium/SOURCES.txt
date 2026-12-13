@@ -1,0 +1,6 @@
+NV Palatium: Domitian (https://github.com/dbenjaminmiller/domitian) as modified in https://github.com/nicoverbruggen/ebook-fonts. Domitian may be used under the OFL, the AGPL with a font exception or the LPPL.
+NV_Palatium-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Palatium-Regular.ttf
+NV_Palatium-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Palatium-Bold.ttf
+NV_Palatium-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Palatium-Italic.ttf
+NV_Palatium-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Palatium-BoldItalic.ttf
+COPYING.txt: https://mirrors.ctan.org/fonts/domitian/COPYING

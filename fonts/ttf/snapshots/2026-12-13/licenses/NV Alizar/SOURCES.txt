@@ -1,0 +1,6 @@
+NV Alizar: Crimson Pro (https://github.com/Fonthausen/CrimsonPro) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Alizar-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Alizar-Regular.ttf
+NV_Alizar-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Alizar-Bold.ttf
+NV_Alizar-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Alizar-Italic.ttf
+NV_Alizar-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Alizar-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/Fonthausen/CrimsonPro/master/OFL.txt

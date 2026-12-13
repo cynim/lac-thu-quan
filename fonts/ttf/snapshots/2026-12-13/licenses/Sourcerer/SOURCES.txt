@@ -1,0 +1,6 @@
+Sourcerer by Nico Verbruggen, made from Source Serif 4 (https://github.com/nicoverbruggen/sourcerer), as published in https://github.com/nicoverbruggen/ebook-fonts.
+Sourcerer-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Sourcerer-Regular.ttf
+Sourcerer-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Sourcerer-Bold.ttf
+Sourcerer-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Sourcerer-Italic.ttf
+Sourcerer-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Sourcerer-BoldItalic.ttf
+LICENSE.txt: https://raw.githubusercontent.com/nicoverbruggen/sourcerer/main/LICENSE

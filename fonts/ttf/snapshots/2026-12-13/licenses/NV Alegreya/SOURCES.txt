@@ -1,0 +1,6 @@
+NV Alegreya: Alegreya (https://github.com/huertatipografica/Alegreya) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Alegreya-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Alegreya-Regular.ttf
+NV_Alegreya-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Alegreya-Bold.ttf
+NV_Alegreya-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Alegreya-Italic.ttf
+NV_Alegreya-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Alegreya-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/huertatipografica/Alegreya/master/OFL.txt

@@ -1,0 +1,6 @@
+NV Basker: Baskervville (https://github.com/anrt-type/ANRT-Baskervville) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Basker-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Basker-Regular.ttf
+NV_Basker-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Basker-Bold.ttf
+NV_Basker-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Basker-Italic.ttf
+NV_Basker-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Basker-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/anrt-type/ANRT-Baskervville/master/OFL.txt

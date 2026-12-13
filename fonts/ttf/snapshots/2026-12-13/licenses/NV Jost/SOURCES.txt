@@ -1,0 +1,6 @@
+NV Jost: Jost (https://github.com/indestructible-type/Jost) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Jost-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Jost-Regular.ttf
+NV_Jost-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Jost-Bold.ttf
+NV_Jost-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Jost-Italic.ttf
+NV_Jost-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Jost-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/indestructible-type/Jost/master/OFL.txt

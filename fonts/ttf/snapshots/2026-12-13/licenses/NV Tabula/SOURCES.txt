@@ -1,0 +1,6 @@
+NV Tabula: IBM Plex Serif (https://github.com/IBM/plex) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Tabula-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Tabula-Regular.ttf
+NV_Tabula-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Tabula-Bold.ttf
+NV_Tabula-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Tabula-Italic.ttf
+NV_Tabula-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Tabula-BoldItalic.ttf
+LICENSE.txt: https://raw.githubusercontent.com/IBM/plex/master/LICENSE.txt

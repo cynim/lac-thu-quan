@@ -1,0 +1,6 @@
+Libron by Nico Verbruggen, made from Newsreader by way of Readerly (https://github.com/nicoverbruggen/libron), as published in https://github.com/nicoverbruggen/ebook-fonts.
+Libron-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Libron-Regular.ttf
+Libron-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Libron-Bold.ttf
+Libron-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Libron-Italic.ttf
+Libron-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Libron-BoldItalic.ttf
+LICENSE.txt: https://raw.githubusercontent.com/nicoverbruggen/libron/main/LICENSE

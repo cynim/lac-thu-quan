@@ -1,0 +1,6 @@
+NV Garamond: EB Garamond (https://github.com/octaviopardo/EBGaramond12) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Garamond-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Garamond-Regular.ttf
+NV_Garamond-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Garamond-Bold.ttf
+NV_Garamond-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Garamond-Italic.ttf
+NV_Garamond-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/NV_Garamond-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/octaviopardo/EBGaramond12/master/OFL.txt

@@ -1,0 +1,6 @@
+Readerly by Nico Verbruggen, made from Newsreader (https://github.com/nicoverbruggen/readerly), as published in https://github.com/nicoverbruggen/ebook-fonts.
+Readerly-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/Readerly-Regular.ttf
+Readerly-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/Readerly-Bold.ttf
+Readerly-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/Readerly-Italic.ttf
+Readerly-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/Readerly-BoldItalic.ttf
+LICENSE.txt: https://raw.githubusercontent.com/nicoverbruggen/readerly/main/LICENSE

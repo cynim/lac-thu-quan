@@ -1,0 +1,6 @@
+NV Elstob: Elstob (https://github.com/psb1558/Elstob-font) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Elstob-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Elstob-Regular.ttf
+NV_Elstob-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Elstob-Bold.ttf
+NV_Elstob-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Elstob-Italic.ttf
+NV_Elstob-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Elstob-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/psb1558/Elstob-font/master/OFL.txt

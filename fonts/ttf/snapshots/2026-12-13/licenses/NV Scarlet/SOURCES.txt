@@ -1,0 +1,6 @@
+NV Scarlet: Cochineal (https://ctan.org/pkg/cochineal), itself made from Crimson, as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Scarlet-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Scarlet-Regular.ttf
+NV_Scarlet-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Scarlet-Bold.ttf
+NV_Scarlet-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Scarlet-Italic.ttf
+NV_Scarlet-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Scarlet-BoldItalic.ttf
+OFL.txt: https://mirrors.ctan.org/fonts/cochineal/doc/OFL.txt

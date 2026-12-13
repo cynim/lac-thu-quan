@@ -1,0 +1,6 @@
+NV Libertinus: Libertinus Serif (https://github.com/alerque/libertinus) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Libertinus-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Libertinus-Regular.ttf
+NV_Libertinus-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Libertinus-Bold.ttf
+NV_Libertinus-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Libertinus-Italic.ttf
+NV_Libertinus-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Libertinus-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/alerque/libertinus/master/OFL.txt

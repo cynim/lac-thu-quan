@@ -1,0 +1,6 @@
+Cartisse by Nico Verbruggen, made from XCharter, an extension of Bitstream Charter (https://github.com/nicoverbruggen/cartisse), as published in https://github.com/nicoverbruggen/ebook-fonts. Under the Bitstream Charter license, not the OFL.
+Cartisse-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Cartisse-Regular.ttf
+Cartisse-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Cartisse-Bold.ttf
+Cartisse-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Cartisse-Italic.ttf
+Cartisse-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/core/Cartisse-BoldItalic.ttf
+LICENSE.txt: https://raw.githubusercontent.com/nicoverbruggen/cartisse/main/LICENSE

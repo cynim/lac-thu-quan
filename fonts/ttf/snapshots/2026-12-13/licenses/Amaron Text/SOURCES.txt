@@ -1,0 +1,6 @@
+Amaron Text by Nico Verbruggen, made from Bitter (https://github.com/nicoverbruggen/amaron), release v0.26.
+AmaronText-Regular.ttf: unmodified copy of https://github.com/nicoverbruggen/amaron/releases/download/v0.26/Amaron_Text.zip!AmaronText-Regular.ttf
+AmaronText-Bold.ttf: unmodified copy of https://github.com/nicoverbruggen/amaron/releases/download/v0.26/Amaron_Text.zip!AmaronText-Bold.ttf
+AmaronText-Italic.ttf: unmodified copy of https://github.com/nicoverbruggen/amaron/releases/download/v0.26/Amaron_Text.zip!AmaronText-Italic.ttf
+AmaronText-BoldItalic.ttf: unmodified copy of https://github.com/nicoverbruggen/amaron/releases/download/v0.26/Amaron_Text.zip!AmaronText-BoldItalic.ttf
+LICENSE.txt: https://raw.githubusercontent.com/nicoverbruggen/amaron/c822c5c2877f822d99f46348b0aff8183f787b6e/LICENSE

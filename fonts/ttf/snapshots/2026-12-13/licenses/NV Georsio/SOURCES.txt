@@ -1,0 +1,6 @@
+NV Georsio: Gelasio (https://github.com/SorkinType/Gelasio) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Georsio-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Georsio-Regular.ttf
+NV_Georsio-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Georsio-Bold.ttf
+NV_Georsio-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Georsio-Italic.ttf
+NV_Georsio-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Georsio-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/SorkinType/Gelasio/master/OFL.txt

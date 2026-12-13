@@ -1,0 +1,7 @@
+NV Clara: Clara by Séamas Ó Brógáin (https://ctan.org/pkg/clara) as modified in https://github.com/nicoverbruggen/ebook-fonts. Clara may be used under the OFL or the GPL with a font exception. COPYING is Clara's copyright notice, which names the OFL; OFL.txt is the license as SIL publishes it, whose first lines are SIL's placeholders.
+NV_Clara-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Clara-Regular.ttf
+NV_Clara-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Clara-Bold.ttf
+NV_Clara-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Clara-Italic.ttf
+NV_Clara-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Clara-BoldItalic.ttf
+COPYING.txt: https://mirrors.ctan.org/fonts/clara/COPYING
+OFL.txt: https://openfontlicense.org/documents/OFL.txt

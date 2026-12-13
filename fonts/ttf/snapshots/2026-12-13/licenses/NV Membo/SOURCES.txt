@@ -1,0 +1,6 @@
+NV Membo: fbb (https://ctan.org/pkg/fbb), itself made from Cardo, as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Membo-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Membo-Regular.ttf
+NV_Membo-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Membo-Bold.ttf
+NV_Membo-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Membo-Italic.ttf
+NV_Membo-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Membo-BoldItalic.ttf
+OFL.txt: https://mirrors.ctan.org/fonts/fbb/doc/OFL.txt

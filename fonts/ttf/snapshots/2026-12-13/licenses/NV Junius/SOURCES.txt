@@ -1,0 +1,6 @@
+NV Junius: Junicode 2 (https://github.com/psb1558/Junicode-font) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Junius-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Junius-Regular.ttf
+NV_Junius-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Junius-Bold.ttf
+NV_Junius-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Junius-Italic.ttf
+NV_Junius-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Junius-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/psb1558/Junicode-font/master/OFL.txt

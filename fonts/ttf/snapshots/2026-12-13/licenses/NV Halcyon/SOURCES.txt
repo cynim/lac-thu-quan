@@ -1,0 +1,6 @@
+NV Halcyon: Merriweather (https://github.com/SorkinType/Merriweather) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Halcyon-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Halcyon-Regular.ttf
+NV_Halcyon-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Halcyon-Bold.ttf
+NV_Halcyon-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Halcyon-Italic.ttf
+NV_Halcyon-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Halcyon-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/SorkinType/Merriweather/master/OFL.txt

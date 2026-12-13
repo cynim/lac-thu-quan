@@ -1,0 +1,6 @@
+NV Andada: Andada Pro (https://github.com/huertatipografica/Andada-Pro) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Andada-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Andada-Regular.ttf
+NV_Andada-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Andada-Bold.ttf
+NV_Andada-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Andada-Italic.ttf
+NV_Andada-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Andada-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/huertatipografica/Andada-Pro/master/OFL.txt

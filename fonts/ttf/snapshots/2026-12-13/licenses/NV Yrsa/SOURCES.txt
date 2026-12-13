@@ -1,0 +1,6 @@
+NV Yrsa: Yrsa (https://github.com/rosettatype/yrsa-rasa) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Yrsa-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Yrsa-Regular.ttf
+NV_Yrsa-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Yrsa-Bold.ttf
+NV_Yrsa-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Yrsa-Italic.ttf
+NV_Yrsa-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Yrsa-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/rosettatype/yrsa-rasa/master/OFL.txt

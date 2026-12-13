@@ -1,0 +1,6 @@
+NV Newsreader: Newsreader (https://github.com/productiontype/Newsreader) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Newsreader-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Newsreader-Regular.ttf
+NV_Newsreader-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Newsreader-Bold.ttf
+NV_Newsreader-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Newsreader-Italic.ttf
+NV_Newsreader-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Newsreader-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/productiontype/Newsreader/master/OFL.txt

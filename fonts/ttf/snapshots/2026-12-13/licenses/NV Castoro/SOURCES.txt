@@ -1,0 +1,6 @@
+NV Castoro: Castoro (https://github.com/TiroTypeworks/Castoro) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Castoro-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Castoro-Regular.ttf
+NV_Castoro-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Castoro-Bold.ttf
+NV_Castoro-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Castoro-Italic.ttf
+NV_Castoro-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Castoro-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/TiroTypeworks/Castoro/master/OFL.txt

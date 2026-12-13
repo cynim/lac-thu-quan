@@ -1,0 +1,6 @@
+NV Zilla Slab: Zilla Slab (https://github.com/mozilla/zilla-slab) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Zilla_Slab-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Zilla_Slab-Regular.ttf
+NV_Zilla_Slab-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Zilla_Slab-Bold.ttf
+NV_Zilla_Slab-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Zilla_Slab-Italic.ttf
+NV_Zilla_Slab-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Zilla_Slab-BoldItalic.ttf
+LICENSE.txt: https://raw.githubusercontent.com/mozilla/zilla-slab/master/LICENSE

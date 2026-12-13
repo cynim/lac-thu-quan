@@ -1,0 +1,6 @@
+NV Sable: Lora (https://github.com/cyrealtype/Lora-Cyrillic) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_Sable-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Sable-Regular.ttf
+NV_Sable-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Sable-Bold.ttf
+NV_Sable-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Sable-Italic.ttf
+NV_Sable-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_Sable-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/cyrealtype/Lora-Cyrillic/master/OFL.txt

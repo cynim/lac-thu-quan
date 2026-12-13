@@ -1,6 +1,6 @@
 {
  "version": 1,
- "baseUrl": "https://raw.githubusercontent.com/glaucon1984/crossink-xray/assets/fonts/ttf/snapshots/2026-12-06/",
+ "baseUrl": "https://raw.githubusercontent.com/glaucon1984/crossink-xray/assets/fonts/ttf/snapshots/2026-12-13/",
  "families": [
   {
    "name": "Bitter",
@@ -16,26 +16,22 @@
     {
      "name": "Bitter-Regular.ttf",
      "size": 202196,
-     "crc32": 2298629145,
-     "sha256": "2ed936ca308bb257a53564d8b6821fa25b5f1a076fb0504fff245791941bb336"
+     "crc32": 2298629145
     },
     {
      "name": "Bitter-Bold.ttf",
      "size": 202184,
-     "crc32": 2011113893,
-     "sha256": "9f69875e3bfba70d90f0839486ffc6572ca398f473d3cb59b0e0bccc424ba117"
+     "crc32": 2011113893
     },
     {
      "name": "Bitter-Italic.ttf",
      "size": 194316,
-     "crc32": 3124905507,
-     "sha256": "083ce4ace743216007a155395feadcc4ce4f5bc71e1512560d4f63d72ac6b372"
+     "crc32": 3124905507
     },
     {
      "name": "Bitter-BoldItalic.ttf",
      "size": 194280,
-     "crc32": 2573011743,
-     "sha256": "bb632077fcb848490559a261df741a90b9ca94e7bf88a813d9007fdec2ea7f75"
+     "crc32": 2573011743
     }
    ]
   },
@@ -53,26 +49,22 @@
     {
      "name": "ChareInk7-Regular.ttf",
      "size": 1322216,
-     "crc32": 3071273770,
-     "sha256": "1033d3f4a263530e844e8828ba1cd1b367d470dc5074b2ca60cb91cf92b2c850"
+     "crc32": 3071273770
     },
     {
      "name": "ChareInk7-Bold.ttf",
      "size": 1317096,
-     "crc32": 2745011990,
-     "sha256": "eb15d161bc3a502d38b36f9d21213b70de2829c0b0deaee6d8b11f5ed5da0968"
+     "crc32": 2745011990
     },
     {
      "name": "ChareInk7-Italic.ttf",
      "size": 1334612,
-     "crc32": 1270582749,
-     "sha256": "423907cf74085ba52d7f47af04492ab4631fcfa8376d546b23b2ce901c467d06"
+     "crc32": 1270582749
     },
     {
      "name": "ChareInk7-BoldItalic.ttf",
      "size": 1335580,
-     "crc32": 1338281828,
-     "sha256": "46cbd0c18db49cea92daa8ade2005a718e3c4291f8b946c43fd5d60f5ffa690c"
+     "crc32": 1338281828
     }
    ]
   },
@@ -90,26 +82,22 @@
     {
      "name": "GentiumBookPlus-Regular.ttf",
      "size": 818952,
-     "crc32": 3923420276,
-     "sha256": "fe7b64eeacc430fcf46836a6f0dfe00d2c5a15483ed36692a2a185cb23ec2a5c"
+     "crc32": 3923420276
     },
     {
      "name": "GentiumBookPlus-Bold.ttf",
      "size": 834852,
-     "crc32": 3286977953,
-     "sha256": "b39c3fb12e2e15e2336f2ec6d051c778618ec25f7360bc4765bfe755b408c011"
+     "crc32": 3286977953
     },
     {
      "name": "GentiumBookPlus-Italic.ttf",
      "size": 882904,
-     "crc32": 3028679181,
-     "sha256": "7a0ab4bd78701fa46d325e362654c41a47e2a0a5cb4a3eebc94dce89c2ee7df1"
+     "crc32": 3028679181
     },
     {
      "name": "GentiumBookPlus-BoldItalic.ttf",
      "size": 891412,
-     "crc32": 2481830883,
-     "sha256": "e557dd7a7f818fa482c3e63c7576c6d455f6f2e3bf9d84e0a11d1617e2bc1383"
+     "crc32": 2481830883
     }
    ]
   },
@@ -127,26 +115,22 @@
     {
      "name": "IBMPlexSerif-Regular.ttf",
      "size": 163068,
-     "crc32": 3309864318,
-     "sha256": "e882efa9c41949a528ac2369079ec5ef050c1c996bbd0bacce3c3326d44cf80d"
+     "crc32": 3309864318
     },
     {
      "name": "IBMPlexSerif-Bold.ttf",
      "size": 163800,
-     "crc32": 2020398207,
-     "sha256": "534c02c295999dd86e770457ece1d43db0de9256dd98bf741426f63ae904209e"
+     "crc32": 2020398207
     },
     {
      "name": "IBMPlexSerif-Italic.ttf",
      "size": 173004,
-     "crc32": 2789790603,
-     "sha256": "4b75b38be4673527231f49c48818d090c913d5042dd5c747b525bf6185d29ecb"
+     "crc32": 2789790603
     },
     {
      "name": "IBMPlexSerif-BoldItalic.ttf",
      "size": 173032,
-     "crc32": 3330427808,
-     "sha256": "2a32b76ac19c1942bf5942dbbd2a1566e5f1ae9833e421ebcf36d3522715e153"
+     "crc32": 3330427808
     }
    ]
   },
@@ -164,26 +148,22 @@
     {
      "name": "Literata-Regular.ttf",
      "size": 319964,
-     "crc32": 3444607403,
-     "sha256": "0390890de9bb9d5862a6ba4125b82c61792ccc3d66b63e73eee75c1a16fcd208"
+     "crc32": 3444607403
     },
     {
      "name": "Literata-Bold.ttf",
      "size": 331304,
-     "crc32": 4025781391,
-     "sha256": "b6af95b3b443cdbce964aa06741596987f2f5c3ede46a2bc846e5addd99d061f"
+     "crc32": 4025781391
     },
     {
      "name": "Literata-Italic.ttf",
      "size": 304104,
-     "crc32": 3743048182,
-     "sha256": "198f70cc9a17bab578553fa274b81984d58c440efe26bc06f1d841c194b6691a"
+     "crc32": 3743048182
     },
     {
      "name": "Literata-BoldItalic.ttf",
      "size": 318888,
-     "crc32": 4031374081,
-     "sha256": "1dade59381ad02f4679d7e993a7a406472e587ac332af7a6168d3ad9214a99dc"
+     "crc32": 4031374081
     }
    ]
   },
@@ -201,26 +181,22 @@
     {
      "name": "Lora-Regular.ttf",
      "size": 198380,
-     "crc32": 1994259967,
-     "sha256": "c72a925082ba55885e7b4ead25d34a3c91fa44edda72a16a3a2983fc7fa7cef3"
+     "crc32": 1994259967
     },
     {
      "name": "Lora-Bold.ttf",
      "size": 218640,
-     "crc32": 524342852,
-     "sha256": "32baf740eac1bf3f257904a6cf89e4e067ca1566b375bf22f743a26fc88b3791"
+     "crc32": 524342852
     },
     {
      "name": "Lora-Italic.ttf",
      "size": 206912,
-     "crc32": 1900356837,
-     "sha256": "1985f2fa49d675c3d88ca6a0b9161be38f955bec7efb025d2a5b68bc03e471fe"
+     "crc32": 1900356837
     },
     {
      "name": "Lora-BoldItalic.ttf",
      "size": 213560,
-     "crc32": 1752403913,
-     "sha256": "f448e41ab0bf529ec7bd4f8aef843eb4d33b5608c7ed0a53128ead588e6ea9e5"
+     "crc32": 1752403913
     }
    ]
   },
@@ -238,26 +214,22 @@
     {
      "name": "Merriweather-Regular.ttf",
      "size": 282844,
-     "crc32": 377522616,
-     "sha256": "10ec10d1f7a9b5f0eb1a964e06348ce20587d478c661ea36728cce7b57f3de1c"
+     "crc32": 377522616
     },
     {
      "name": "Merriweather-Bold.ttf",
      "size": 282608,
-     "crc32": 2657724140,
-     "sha256": "a2fa4f57946c62036f79d9e8b4b642515001d65af1e6a98afc0b94bf669e3f11"
+     "crc32": 2657724140
     },
     {
      "name": "Merriweather-Italic.ttf",
      "size": 272256,
-     "crc32": 2626502056,
-     "sha256": "1f73096441117e56bd867a437188e98bcf8ae7dcc7f676980da2ed2b6b51554d"
+     "crc32": 2626502056
     },
     {
      "name": "Merriweather-BoldItalic.ttf",
      "size": 272088,
-     "crc32": 2030812648,
-     "sha256": "f9bf9c32fc1297711b7d309cee9c9ba10ebb00148f4ceda21760f4b1b7e3e8ef"
+     "crc32": 2030812648
     }
    ]
   },
@@ -275,26 +247,22 @@
     {
      "name": "NotoSerif-Regular.ttf",
      "size": 395844,
-     "crc32": 1561104259,
-     "sha256": "7032008a7534eb2addae7ba561f2f8f30127683bf015ddfbaffa2724fdf863e5"
+     "crc32": 1561104259
     },
     {
      "name": "NotoSerif-Bold.ttf",
      "size": 398220,
-     "crc32": 3201158568,
-     "sha256": "f571ddb1518b420837ee93a3c36a8576677a7bae45270b2c8907f939ebab5673"
+     "crc32": 3201158568
     },
     {
      "name": "NotoSerif-Italic.ttf",
      "size": 430188,
-     "crc32": 3518984969,
-     "sha256": "141fce94b1e3c21c4029ea18968882059f34e3e1860fccd489bd4432b6018392"
+     "crc32": 3518984969
     },
     {
      "name": "NotoSerif-BoldItalic.ttf",
      "size": 431356,
-     "crc32": 4043908593,
-     "sha256": "f5d535969d617a42d0a4b0b6dda8680c62332180e59c1d159dd01cb2f5491a1a"
+     "crc32": 4043908593
     }
    ]
   },
@@ -312,26 +280,22 @@
     {
      "name": "SourceSerif4-Regular.ttf",
      "size": 261868,
-     "crc32": 1989561168,
-     "sha256": "e5a4ee6a3d87bb9024796be390c6771e2a0eb1883dae25effaf57ca01668e24b"
+     "crc32": 1989561168
     },
     {
      "name": "SourceSerif4-Bold.ttf",
      "size": 271568,
-     "crc32": 1502692782,
-     "sha256": "7cf4f4e1ad74f45058d5bc61716b82560442fbdcd9d3654d2dea96bf6c683d86"
+     "crc32": 1502692782
     },
     {
      "name": "SourceSerif4-It.ttf",
      "size": 187808,
-     "crc32": 2756640830,
-     "sha256": "9d2950a8f1da66e21502c35d646a1d2148e79f9ea43fd2158cf02f5232e7f430"
+     "crc32": 2756640830
     },
     {
      "name": "SourceSerif4-BoldIt.ttf",
      "size": 191832,
-     "crc32": 3351126733,
-     "sha256": "7b215b37f8873f5579f3f8d2ded3ca7c588e2f435cd996605ebfc5befe2cd5eb"
+     "crc32": 3351126733
     }
    ]
   },
@@ -349,26 +313,22 @@
     {
      "name": "Tinos-Regular.ttf",
      "size": 521588,
-     "crc32": 2611086134,
-     "sha256": "60a0e8ef0c04dd5dd69ffe91025fa2ae5836cbd35600a82ba031977557e2cb61"
+     "crc32": 2611086134
     },
     {
      "name": "Tinos-Bold.ttf",
      "size": 597880,
-     "crc32": 3410619929,
-     "sha256": "393269dbab8899f938db19783eca5eac92eb431f7ae0ab45b8349ca895f1a06b"
+     "crc32": 3410619929
     },
     {
      "name": "Tinos-Italic.ttf",
      "size": 565016,
-     "crc32": 2957368703,
-     "sha256": "5942266ed398b155d7dc23e36833e7ec6be988f2439bdbeb8ef1bede808eaa91"
+     "crc32": 2957368703
     },
     {
      "name": "Tinos-BoldItalic.ttf",
      "size": 578976,
-     "crc32": 3666323609,
-     "sha256": "a5de79f0fe863ea0954757acb3d47b3ccd0a930ce3dd5b97230cd3866790a06e"
+     "crc32": 3666323609
     }
    ]
   },
@@ -386,26 +346,22 @@
     {
      "name": "Domitian-Roman.otf",
      "size": 231752,
-     "crc32": 3808589737,
-     "sha256": "1f32de93c57a029c61d499c580626b8c0c311873d4a343838d9346d9f64b0917"
+     "crc32": 3808589737
     },
     {
      "name": "Domitian-Bold.otf",
      "size": 189032,
-     "crc32": 3737315066,
-     "sha256": "7a5317f4216a3739d4bce648cc196aaaa336ebb1634a067225fdcd60cad7f9ee"
+     "crc32": 3737315066
     },
     {
      "name": "Domitian-Italic.otf",
      "size": 191252,
-     "crc32": 1215909694,
-     "sha256": "025a6fdd61034491266997cb719888465863f28e8bf2477374f5fb33cf3a692f"
+     "crc32": 1215909694
     },
     {
      "name": "Domitian-BoldItalic.otf",
      "size": 190824,
-     "crc32": 3790435459,
-     "sha256": "1c53479b6aff0acf8e2aae5c0ef9ae7fc69ddeab2d723714bf432cdf4cd4e1a7"
+     "crc32": 3790435459
     }
    ]
   },
@@ -423,26 +379,22 @@
     {
      "name": "LibreBaskerville-Regular.ttf",
      "size": 156008,
-     "crc32": 3467909852,
-     "sha256": "df9fddf43dbd7de435c316b86a52b3d6b3ad2f6fb2ed3f6fd8bdc1835f30eec1"
+     "crc32": 3467909852
     },
     {
      "name": "LibreBaskerville-Bold.ttf",
      "size": 154332,
-     "crc32": 2218003418,
-     "sha256": "62e23c5e6bf1e68fc0ef4ddeeab894ac21c808027f6cb6730cda2055a159ae03"
+     "crc32": 2218003418
     },
     {
      "name": "LibreBaskerville-Italic.ttf",
      "size": 162224,
-     "crc32": 2032237074,
-     "sha256": "82d05fab9a1c07f4eb4bc891fb0043a74fba1bed27ea919f61d94dbc5b54a4f6"
+     "crc32": 2032237074
     },
     {
      "name": "LibreBaskerville-BoldItalic.ttf",
      "size": 163664,
-     "crc32": 2421798343,
-     "sha256": "5b9fcb6c9532a0f27202fc3801f81453d62a5cd0601aaa63c240fd0dea832caf"
+     "crc32": 2421798343
     }
    ]
   },
@@ -460,26 +412,22 @@
     {
      "name": "Vollkorn-Regular.ttf",
      "size": 363532,
-     "crc32": 1384441060,
-     "sha256": "23faf7a5b912d88644f0390091336c947c067f542accb504d688339b9fb4bf62"
+     "crc32": 1384441060
     },
     {
      "name": "Vollkorn-Bold.ttf",
      "size": 364984,
-     "crc32": 3378073408,
-     "sha256": "c5b9e8e2971842bd32c1629b6200faea707c0e80203347932049694acf30cd9e"
+     "crc32": 3378073408
     },
     {
      "name": "Vollkorn-Italic.ttf",
      "size": 284128,
-     "crc32": 4074506767,
-     "sha256": "ae4f64bbca18c45b9c7a8b9a9b63a16a7c4d0b762964134af9385b8cf4c6e722"
+     "crc32": 4074506767
     },
     {
      "name": "Vollkorn-BoldItalic.ttf",
      "size": 285280,
-     "crc32": 4226343310,
-     "sha256": "b10424a6ec3e5f7464cfc63623dd09b27a6f4e4de6fa0fb7ee0c4e3a57208ea4"
+     "crc32": 4226343310
     }
    ]
   },
@@ -497,26 +445,22 @@
     {
      "name": "Alegreya-Regular.ttf",
      "size": 267892,
-     "crc32": 200324024,
-     "sha256": "2ad2518c5f8c73c28e8d8f015dbb4eeda67aebf94ae54b2ed1b6223a1ce37fc1"
+     "crc32": 200324024
     },
     {
      "name": "Alegreya-Bold.ttf",
      "size": 268328,
-     "crc32": 2215196827,
-     "sha256": "ee281ad1ad41bbc23fa41c29b0ad35d2f48e74dcd72b0f398e5c083b65e64e62"
+     "crc32": 2215196827
     },
     {
      "name": "Alegreya-Italic.ttf",
      "size": 270220,
-     "crc32": 3313925914,
-     "sha256": "103df9d205f6d4415c3d89b8446a5e47ad8654281ef64db39f03ec76001a1475"
+     "crc32": 3313925914
     },
     {
      "name": "Alegreya-BoldItalic.ttf",
      "size": 270416,
-     "crc32": 3719842999,
-     "sha256": "28b5cd987dc57007b465d9b43bc74d89fe2460bfe075a412131b870c9e392821"
+     "crc32": 3719842999
     }
    ]
   },
@@ -534,26 +478,22 @@
     {
      "name": "IBMPlexSans-Regular.ttf",
      "size": 207768,
-     "crc32": 2331810116,
-     "sha256": "b47ebd72b5ce53b60f909033ff84d6fc12358cc147e2981f8c321ad3f36246b6"
+     "crc32": 2331810116
     },
     {
      "name": "IBMPlexSans-Bold.ttf",
      "size": 207396,
-     "crc32": 627176687,
-     "sha256": "22f59d358e8b9b9fb38ac6ee26a7ea7263ffa1c89a9056c101acff5add91f5d6"
+     "crc32": 627176687
     },
     {
      "name": "IBMPlexSans-Italic.ttf",
      "size": 215392,
-     "crc32": 2383940083,
-     "sha256": "fbcfd6c96fb6188d3d65498e6f8e9719c2a3c0c2932e09255b01bd6d7c78ca12"
+     "crc32": 2383940083
     },
     {
      "name": "IBMPlexSans-BoldItalic.ttf",
      "size": 215936,
-     "crc32": 1950323083,
-     "sha256": "701f8c2227fac11c2b010196b205307c30d7bd582b91a806461e7e963656cbe0"
+     "crc32": 1950323083
     }
    ]
   },
@@ -571,26 +511,22 @@
     {
      "name": "Inter-Regular.ttf",
      "size": 341408,
-     "crc32": 3680637343,
-     "sha256": "0460bcad20e0fc41da51c375462c5ddf1898449dfa369f3b0b462a86b9263fcd"
+     "crc32": 3680637343
     },
     {
      "name": "Inter-Bold.ttf",
      "size": 343068,
-     "crc32": 44557241,
-     "sha256": "402d4a79946f9b50ff7ff8f473fbfe4c91c8882315e801d519fbd2b0a25d64d2"
+     "crc32": 44557241
     },
     {
      "name": "Inter-Italic.ttf",
      "size": 344800,
-     "crc32": 2561951478,
-     "sha256": "88a297ecac1f6e7778b2c92aa19dbcef6c1417b91b3b244e6d2edbe3b09ab643"
+     "crc32": 2561951478
     },
     {
      "name": "Inter-BoldItalic.ttf",
      "size": 346696,
-     "crc32": 2118302602,
-     "sha256": "72d3c85708b5c846284d800295f4fa82a0a4ceba33508233707609340da378bc"
+     "crc32": 2118302602
     }
    ]
   },
@@ -607,20 +543,17 @@
     {
      "name": "LexendDeca-Regular.ttf",
      "size": 78368,
-     "crc32": 2750070277,
-     "sha256": "7967b28f0e5165a338db3b59b72d77aba92cb7e522f801e79cf5b1deff30b492"
+     "crc32": 2750070277
     },
     {
      "name": "LexendDeca-Bold.ttf",
      "size": 78584,
-     "crc32": 1716504841,
-     "sha256": "c108a1021d482a12bb8e8afc3e02ed69f759e1c3296b36879c122b545b7912f7"
+     "crc32": 1716504841
     },
     {
      "name": "LexendDeca-Italic.ttf",
      "size": 152308,
-     "crc32": 1443785029,
-     "sha256": "2b2d45a5925c66987283af3cbcd5598147aff1249ec32d83ccfdf2a1e8e9ecc1"
+     "crc32": 1443785029
     }
    ]
   },
@@ -638,26 +571,22 @@
     {
      "name": "NotoSans-Regular.ttf",
      "size": 629024,
-     "crc32": 3699047267,
-     "sha256": "fe8c022f48d8dd29f17b744d16f9346f4357e16f7d4f7be58b000ae7c291b614"
+     "crc32": 3699047267
     },
     {
      "name": "NotoSans-Bold.ttf",
      "size": 630968,
-     "crc32": 3970095610,
-     "sha256": "13a813c49624ae3ba3c5c6e72c5ebffc4b9e1e6ea32f421c04069b037c6ad431"
+     "crc32": 3970095610
     },
     {
      "name": "NotoSans-Italic.ttf",
      "size": 642344,
-     "crc32": 1313021333,
-     "sha256": "feb3e57888ce3acb604f270c278cfb304c674306518771619ddbdefca42a066b"
+     "crc32": 1313021333
     },
     {
      "name": "NotoSans-BoldItalic.ttf",
      "size": 644344,
-     "crc32": 4229278926,
-     "sha256": "7e34616e092593c340449baf9a259075a054c6419511ccf21ff0d83a1c9dd0d0"
+     "crc32": 4229278926
     }
    ]
   },
@@ -675,26 +604,22 @@
     {
      "name": "SourceSans3-Regular.ttf",
      "size": 431196,
-     "crc32": 2460776237,
-     "sha256": "4644c81b86ec9caaa76b634889968ed3c4f4f52f054855933acc7c2b21e53b0f"
+     "crc32": 2460776237
     },
     {
      "name": "SourceSans3-Bold.ttf",
      "size": 428176,
-     "crc32": 2629117167,
-     "sha256": "9214b9d95e4231c609802815c2646c98174e2102d0d37f88978a7f8e71006e6a"
+     "crc32": 2629117167
     },
     {
      "name": "SourceSans3-It.ttf",
      "size": 315812,
-     "crc32": 811236899,
-     "sha256": "192afd78f0f54a3c69eaf02d43f4d9a821e9d6110e41d3d25d61a7385cd580e4"
+     "crc32": 811236899
     },
     {
      "name": "SourceSans3-BoldIt.ttf",
      "size": 318700,
-     "crc32": 21398946,
-     "sha256": "7978291fc1bf314db887e0366853b33c5cf2e964c7b95cfb9ce403a6ec46a842"
+     "crc32": 21398946
     }
    ]
   },
@@ -712,26 +637,22 @@
     {
      "name": "IBMPlexMono-Regular.ttf",
      "size": 135580,
-     "crc32": 669197564,
-     "sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46"
+     "crc32": 669197564
     },
     {
      "name": "IBMPlexMono-Bold.ttf",
      "size": 137784,
-     "crc32": 3337667120,
-     "sha256": "ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be"
+     "crc32": 3337667120
     },
     {
      "name": "IBMPlexMono-Italic.ttf",
      "size": 143920,
-     "crc32": 863417465,
-     "sha256": "3362fc791b0652193328b862c1c5f23a789bc7288b1617fa63302f88689a2a34"
+     "crc32": 863417465
     },
     {
      "name": "IBMPlexMono-BoldItalic.ttf",
      "size": 144512,
-     "crc32": 628439670,
-     "sha256": "af4e05a761e98c1adf064c48a6352c9bec1a6ad70982cd2a544149323391f98e"
+     "crc32": 628439670
     }
    ]
   },
@@ -749,26 +670,22 @@
     {
      "name": "SourceCodePro-Regular.ttf",
      "size": 210312,
-     "crc32": 2362040184,
-     "sha256": "74bd80d3e42a08517cd7e1108ba3d86f2da29ac0f3065be95e0357956ab9db37"
+     "crc32": 2362040184
     },
     {
      "name": "SourceCodePro-Bold.ttf",
      "size": 206804,
-     "crc32": 2726449194,
-     "sha256": "b2095e0d657e6d28dc32444a9dacabab0c9241d0bf39d96371756cc9bdbc3a5f"
+     "crc32": 2726449194
     },
     {
      "name": "SourceCodePro-It.ttf",
      "size": 166548,
-     "crc32": 2588859825,
-     "sha256": "9c9e0f4d016210a3c5bdfba5262637c5b26ddff4ccc382ebbc781de5961d0042"
+     "crc32": 2588859825
     },
     {
      "name": "SourceCodePro-BoldIt.ttf",
      "size": 169140,
-     "crc32": 1995697800,
-     "sha256": "1b49d9304012bf8db9e5dd4104183d5c122c445d0570a2259125f71977595b90"
+     "crc32": 1995697800
     }
    ]
   },
@@ -786,26 +703,22 @@
     {
      "name": "OpenDyslexic-Regular.otf",
      "size": 175808,
-     "crc32": 3012573229,
-     "sha256": "215f0b29780dbafa8c02f2f22118fb9e2ab6b27b6686e3f13c8754041a035f64"
+     "crc32": 3012573229
     },
     {
      "name": "OpenDyslexic-Bold.otf",
      "size": 184004,
-     "crc32": 3499055985,
-     "sha256": "ee7a8b9590a78e183826d16d6a22a50f6253c62e2f7f5e0e01ef44eb0676a9e0"
+     "crc32": 3499055985
     },
     {
      "name": "OpenDyslexic-Italic.otf",
      "size": 189768,
-     "crc32": 74446048,
-     "sha256": "bd5c83e5c2a3e203fe816330572afe4ece576f8e2c20fb6359bd399e6ef37aaf"
+     "crc32": 74446048
     },
     {
      "name": "OpenDyslexic-BoldItalic.otf",
      "size": 234364,
-     "crc32": 3174597887,
-     "sha256": "b71c9e7d71ae9c575a539fd109523c6eb76dcfd1696da7fba262e2216314a8b0"
+     "crc32": 3174597887
     }
    ]
   },
@@ -823,26 +736,22 @@
     {
      "name": "AtkinsonHyperlegibleNext-Regular.ttf",
      "size": 65068,
-     "crc32": 3253905585,
-     "sha256": "88ed5c31a71584c7772963b02d04bef1eb7e3d2e9c8b9cb204339b1f82cf432c"
+     "crc32": 3253905585
     },
     {
      "name": "AtkinsonHyperlegibleNext-Bold.ttf",
      "size": 66792,
-     "crc32": 3856828507,
-     "sha256": "994414047df66bb4998d01c1cb1eeb4a2ddc4622d1aa56bbb8adbeca7645b041"
+     "crc32": 3856828507
     },
     {
      "name": "AtkinsonHyperlegibleNext-Italic.ttf",
      "size": 69812,
-     "crc32": 2713075107,
-     "sha256": "b7f8f03ceb28ebadb2de2332b2e869a00e8dbfb5c8e00fdbb06385770c8227e7"
+     "crc32": 2713075107
     },
     {
      "name": "AtkinsonHyperlegibleNext-BoldItalic.ttf",
      "size": 71456,
-     "crc32": 3804911087,
-     "sha256": "c2d3c596b54d1565ca20d383cdfb127b50b18b500b85a774fd07d4d976cd018b"
+     "crc32": 3804911087
     }
    ]
   },
@@ -860,26 +769,1198 @@
     {
      "name": "LexicaUltralegible-Regular.ttf",
      "size": 72108,
-     "crc32": 3476349974,
-     "sha256": "588403d7e45996371969fc5fc287937a4beeef69c6409c87ea68f4d6fdca21f4"
+     "crc32": 3476349974
     },
     {
      "name": "LexicaUltralegible-Bold.ttf",
      "size": 70156,
-     "crc32": 2925991977,
-     "sha256": "d59de12fd9785e27cc26dbd4337aca5a69dc73b49af9a19c14eb143966b4bbf4"
+     "crc32": 2925991977
     },
     {
      "name": "LexicaUltralegible-Italic.ttf",
      "size": 72140,
-     "crc32": 317159752,
-     "sha256": "12b1e2a8ab52a322869b09c6da39dbfd0257ea01c3147fd27889606e3f2f9d8e"
+     "crc32": 317159752
     },
     {
      "name": "LexicaUltralegible-BoldItalic.ttf",
      "size": 69416,
-     "crc32": 42426342,
-     "sha256": "351401f2de965114f56332be8a15cb0990892464609a76c426eb158b915868a0"
+     "crc32": 42426342
+    }
+   ]
+  },
+  {
+   "name": "Libron",
+   "description": "Newsreader-based serif refined for e-ink",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Libron-Regular.ttf",
+     "size": 157220,
+     "crc32": 814320427
+    },
+    {
+     "name": "Libron-Bold.ttf",
+     "size": 158720,
+     "crc32": 2169651530
+    },
+    {
+     "name": "Libron-Italic.ttf",
+     "size": 178324,
+     "crc32": 1794523178
+    },
+    {
+     "name": "Libron-BoldItalic.ttf",
+     "size": 178708,
+     "crc32": 729763036
+    }
+   ]
+  },
+  {
+   "name": "Amaron",
+   "description": "Wider Bitter with more room between letters",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Amaron-Regular.ttf",
+     "size": 319420,
+     "crc32": 1722989546
+    },
+    {
+     "name": "Amaron-Bold.ttf",
+     "size": 319660,
+     "crc32": 33560897
+    },
+    {
+     "name": "Amaron-Italic.ttf",
+     "size": 314052,
+     "crc32": 2693970094
+    },
+    {
+     "name": "Amaron-BoldItalic.ttf",
+     "size": 314324,
+     "crc32": 1030976496
+    }
+   ]
+  },
+  {
+   "name": "Amaron Text",
+   "description": "Amaron with Bitter's lighter regular and italic",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "AmaronText-Regular.ttf",
+     "size": 319020,
+     "crc32": 2030610382
+    },
+    {
+     "name": "AmaronText-Bold.ttf",
+     "size": 319696,
+     "crc32": 2248466173
+    },
+    {
+     "name": "AmaronText-Italic.ttf",
+     "size": 314124,
+     "crc32": 3283700231
+    },
+    {
+     "name": "AmaronText-BoldItalic.ttf",
+     "size": 314360,
+     "crc32": 202068053
+    }
+   ]
+  },
+  {
+   "name": "Sourcerer",
+   "description": "Heavier Source Serif 4 for e-ink",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Sourcerer-Regular.ttf",
+     "size": 407328,
+     "crc32": 3048762898
+    },
+    {
+     "name": "Sourcerer-Bold.ttf",
+     "size": 408668,
+     "crc32": 2326372474
+    },
+    {
+     "name": "Sourcerer-Italic.ttf",
+     "size": 262952,
+     "crc32": 1729299887
+    },
+    {
+     "name": "Sourcerer-BoldItalic.ttf",
+     "size": 265480,
+     "crc32": 2834750014
+    }
+   ]
+  },
+  {
+   "name": "Cartisse",
+   "description": "Charter tuned for e-readers",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Cartisse-Regular.ttf",
+     "size": 199520,
+     "crc32": 3804344891
+    },
+    {
+     "name": "Cartisse-Bold.ttf",
+     "size": 179156,
+     "crc32": 1022438438
+    },
+    {
+     "name": "Cartisse-Italic.ttf",
+     "size": 184228,
+     "crc32": 704791672
+    },
+    {
+     "name": "Cartisse-BoldItalic.ttf",
+     "size": 166640,
+     "crc32": 4174118893
+    }
+   ]
+  },
+  {
+   "name": "Readerly",
+   "description": "Newsreader with Bookerly-like proportions",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "Readerly-Regular.ttf",
+     "size": 200336,
+     "crc32": 33018815
+    },
+    {
+     "name": "Readerly-Bold.ttf",
+     "size": 198512,
+     "crc32": 692457985
+    },
+    {
+     "name": "Readerly-Italic.ttf",
+     "size": 230924,
+     "crc32": 3958733296
+    },
+    {
+     "name": "Readerly-BoldItalic.ttf",
+     "size": 226580,
+     "crc32": 3276949947
+    }
+   ]
+  },
+  {
+   "name": "NV Garamond",
+   "description": "EB Garamond, drawn about 10% larger",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Garamond-Regular.ttf",
+     "size": 801940,
+     "crc32": 1233190592
+    },
+    {
+     "name": "NV_Garamond-Bold.ttf",
+     "size": 857156,
+     "crc32": 875090735
+    },
+    {
+     "name": "NV_Garamond-Italic.ttf",
+     "size": 787280,
+     "crc32": 3610693249
+    },
+    {
+     "name": "NV_Garamond-BoldItalic.ttf",
+     "size": 813392,
+     "crc32": 4205160848
+    }
+   ]
+  },
+  {
+   "name": "NV Palatium",
+   "description": "Domitian, a serif after Palatino",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Palatium-Regular.ttf",
+     "size": 170192,
+     "crc32": 3226266372
+    },
+    {
+     "name": "NV_Palatium-Bold.ttf",
+     "size": 138292,
+     "crc32": 3475885464
+    },
+    {
+     "name": "NV_Palatium-Italic.ttf",
+     "size": 145416,
+     "crc32": 4270269084
+    },
+    {
+     "name": "NV_Palatium-BoldItalic.ttf",
+     "size": 146944,
+     "crc32": 3730821722
+    }
+   ]
+  },
+  {
+   "name": "NV Jost",
+   "description": "Geometric sans-serif after Futura",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Jost-Regular.ttf",
+     "size": 61728,
+     "crc32": 3122276877
+    },
+    {
+     "name": "NV_Jost-Bold.ttf",
+     "size": 61892,
+     "crc32": 883218145
+    },
+    {
+     "name": "NV_Jost-Italic.ttf",
+     "size": 66344,
+     "crc32": 3939381044
+    },
+    {
+     "name": "NV_Jost-BoldItalic.ttf",
+     "size": 66340,
+     "crc32": 3483583486
+    }
+   ]
+  },
+  {
+   "name": "NV Alegreya",
+   "description": "Alegreya, a calligraphic serif for literature",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Alegreya-Regular.ttf",
+     "size": 318132,
+     "crc32": 3901627051
+    },
+    {
+     "name": "NV_Alegreya-Bold.ttf",
+     "size": 326264,
+     "crc32": 3166499656
+    },
+    {
+     "name": "NV_Alegreya-Italic.ttf",
+     "size": 318908,
+     "crc32": 1110851711
+    },
+    {
+     "name": "NV_Alegreya-BoldItalic.ttf",
+     "size": 329864,
+     "crc32": 179581253
+    }
+   ]
+  },
+  {
+   "name": "NV Alizar",
+   "description": "Crimson Pro, sized to match NV Scarlet",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Alizar-Regular.ttf",
+     "size": 108324,
+     "crc32": 2037428531
+    },
+    {
+     "name": "NV_Alizar-Bold.ttf",
+     "size": 108532,
+     "crc32": 2020974603
+    },
+    {
+     "name": "NV_Alizar-Italic.ttf",
+     "size": 110248,
+     "crc32": 2613666351
+    },
+    {
+     "name": "NV_Alizar-BoldItalic.ttf",
+     "size": 110312,
+     "crc32": 484932904
+    }
+   ]
+  },
+  {
+   "name": "NV Andada",
+   "description": "Andada Pro, an organic slab serif",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Andada-Regular.ttf",
+     "size": 161604,
+     "crc32": 3077842503
+    },
+    {
+     "name": "NV_Andada-Bold.ttf",
+     "size": 161044,
+     "crc32": 1933319052
+    },
+    {
+     "name": "NV_Andada-Italic.ttf",
+     "size": 162312,
+     "crc32": 658509327
+    },
+    {
+     "name": "NV_Andada-BoldItalic.ttf",
+     "size": 161376,
+     "crc32": 3068090453
+    }
+   ]
+  },
+  {
+   "name": "NV Basker",
+   "description": "Baskervville at medium weight",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Basker-Regular.ttf",
+     "size": 123284,
+     "crc32": 3246929153
+    },
+    {
+     "name": "NV_Basker-Bold.ttf",
+     "size": 119972,
+     "crc32": 211521862
+    },
+    {
+     "name": "NV_Basker-Italic.ttf",
+     "size": 98496,
+     "crc32": 1288332232
+    },
+    {
+     "name": "NV_Basker-BoldItalic.ttf",
+     "size": 97516,
+     "crc32": 4059419409
+    }
+   ]
+  },
+  {
+   "name": "NV Castoro",
+   "description": "Castoro, a sturdy book serif",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Castoro-Regular.ttf",
+     "size": 147548,
+     "crc32": 2045921048
+    },
+    {
+     "name": "NV_Castoro-Bold.ttf",
+     "size": 145364,
+     "crc32": 201628699
+    },
+    {
+     "name": "NV_Castoro-Italic.ttf",
+     "size": 149904,
+     "crc32": 3605074186
+    },
+    {
+     "name": "NV_Castoro-BoldItalic.ttf",
+     "size": 149916,
+     "crc32": 4162250442
+    }
+   ]
+  },
+  {
+   "name": "NV Clara",
+   "description": "Clara, a serif made for book text",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Clara-Regular.ttf",
+     "size": 218200,
+     "crc32": 896544982
+    },
+    {
+     "name": "NV_Clara-Bold.ttf",
+     "size": 126972,
+     "crc32": 876197199
+    },
+    {
+     "name": "NV_Clara-Italic.ttf",
+     "size": 156172,
+     "crc32": 2651029447
+    },
+    {
+     "name": "NV_Clara-BoldItalic.ttf",
+     "size": 123244,
+     "crc32": 73474912
+    }
+   ]
+  },
+  {
+   "name": "NV Elstob",
+   "description": "Elstob, a medievalist's serif",
+   "languages": "Latin, Greek",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Elstob-Regular.ttf",
+     "size": 340832,
+     "crc32": 2772185778
+    },
+    {
+     "name": "NV_Elstob-Bold.ttf",
+     "size": 344392,
+     "crc32": 894706184
+    },
+    {
+     "name": "NV_Elstob-Italic.ttf",
+     "size": 364136,
+     "crc32": 4188767986
+    },
+    {
+     "name": "NV_Elstob-BoldItalic.ttf",
+     "size": 366960,
+     "crc32": 2295211383
+    }
+   ]
+  },
+  {
+   "name": "NV Georsio",
+   "description": "Gelasio, with the metrics of Georgia",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Georsio-Regular.ttf",
+     "size": 130720,
+     "crc32": 3820951486
+    },
+    {
+     "name": "NV_Georsio-Bold.ttf",
+     "size": 133872,
+     "crc32": 2258491623
+    },
+    {
+     "name": "NV_Georsio-Italic.ttf",
+     "size": 138732,
+     "crc32": 3412424798
+    },
+    {
+     "name": "NV_Georsio-BoldItalic.ttf",
+     "size": 142300,
+     "crc32": 3251119179
+    }
+   ]
+  },
+  {
+   "name": "NV Halcyon",
+   "description": "Merriweather, drawn 8% smaller",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Halcyon-Regular.ttf",
+     "size": 176228,
+     "crc32": 2964499837
+    },
+    {
+     "name": "NV_Halcyon-Bold.ttf",
+     "size": 161920,
+     "crc32": 21284532
+    },
+    {
+     "name": "NV_Halcyon-Italic.ttf",
+     "size": 144080,
+     "crc32": 1205163713
+    },
+    {
+     "name": "NV_Halcyon-BoldItalic.ttf",
+     "size": 145440,
+     "crc32": 2908411586
+    }
+   ]
+  },
+  {
+   "name": "NV Ibarra",
+   "description": "Ibarra Real Nova, an 18th-century Spanish serif",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Ibarra-Regular.ttf",
+     "size": 74596,
+     "crc32": 2815252871
+    },
+    {
+     "name": "NV_Ibarra-Bold.ttf",
+     "size": 74652,
+     "crc32": 730644655
+    },
+    {
+     "name": "NV_Ibarra-Italic.ttf",
+     "size": 77920,
+     "crc32": 1331007786
+    },
+    {
+     "name": "NV_Ibarra-BoldItalic.ttf",
+     "size": 78060,
+     "crc32": 2872664063
+    }
+   ]
+  },
+  {
+   "name": "NV Junius",
+   "description": "Junicode 2, a serif for medieval texts",
+   "languages": "Latin, Greek",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Junius-Regular.ttf",
+     "size": 1104128,
+     "crc32": 3111266316
+    },
+    {
+     "name": "NV_Junius-Bold.ttf",
+     "size": 1104464,
+     "crc32": 2639579813
+    },
+    {
+     "name": "NV_Junius-Italic.ttf",
+     "size": 1110396,
+     "crc32": 3305085429
+    },
+    {
+     "name": "NV_Junius-BoldItalic.ttf",
+     "size": 1110716,
+     "crc32": 2932141167
+    }
+   ]
+  },
+  {
+   "name": "NV Kierkegaard",
+   "description": "Kierkegaard Text, drawn 9% larger",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Kierkegaard-Regular.ttf",
+     "size": 180244,
+     "crc32": 1758887690
+    },
+    {
+     "name": "NV_Kierkegaard-Bold.ttf",
+     "size": 193296,
+     "crc32": 4095335207
+    },
+    {
+     "name": "NV_Kierkegaard-Italic.ttf",
+     "size": 182808,
+     "crc32": 4155522964
+    },
+    {
+     "name": "NV_Kierkegaard-BoldItalic.ttf",
+     "size": 191260,
+     "crc32": 3068173404
+    }
+   ]
+  },
+  {
+   "name": "NV Libertinus",
+   "description": "Libertinus Serif, drawn 11% larger",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Libertinus-Regular.ttf",
+     "size": 557768,
+     "crc32": 3614916583
+    },
+    {
+     "name": "NV_Libertinus-Bold.ttf",
+     "size": 460512,
+     "crc32": 1953581963
+    },
+    {
+     "name": "NV_Libertinus-Italic.ttf",
+     "size": 584048,
+     "crc32": 1475563684
+    },
+    {
+     "name": "NV_Libertinus-BoldItalic.ttf",
+     "size": 497824,
+     "crc32": 1955791811
+    }
+   ]
+  },
+  {
+   "name": "NV Literata",
+   "description": "Literata with tighter line spacing",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Literata-Regular.ttf",
+     "size": 257504,
+     "crc32": 1149260136
+    },
+    {
+     "name": "NV_Literata-Bold.ttf",
+     "size": 263372,
+     "crc32": 1844962994
+    },
+    {
+     "name": "NV_Literata-Italic.ttf",
+     "size": 250268,
+     "crc32": 721410324
+    },
+    {
+     "name": "NV_Literata-BoldItalic.ttf",
+     "size": 256092,
+     "crc32": 1216376197
+    }
+   ]
+  },
+  {
+   "name": "NV Membo",
+   "description": "fbb, a serif after Bembo",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Membo-Regular.ttf",
+     "size": 204032,
+     "crc32": 3717866016
+    },
+    {
+     "name": "NV_Membo-Bold.ttf",
+     "size": 200376,
+     "crc32": 2286545445
+    },
+    {
+     "name": "NV_Membo-Italic.ttf",
+     "size": 219240,
+     "crc32": 3179339692
+    },
+    {
+     "name": "NV_Membo-BoldItalic.ttf",
+     "size": 228220,
+     "crc32": 3031175432
+    }
+   ]
+  },
+  {
+   "name": "NV Newsreader",
+   "description": "Newsreader, 14 pt optical size",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Newsreader-Regular.ttf",
+     "size": 118628,
+     "crc32": 1681208895
+    },
+    {
+     "name": "NV_Newsreader-Bold.ttf",
+     "size": 120644,
+     "crc32": 1937335236
+    },
+    {
+     "name": "NV_Newsreader-Italic.ttf",
+     "size": 129620,
+     "crc32": 1962058999
+    },
+    {
+     "name": "NV_Newsreader-BoldItalic.ttf",
+     "size": 131932,
+     "crc32": 3046318620
+    }
+   ]
+  },
+  {
+   "name": "NV NinePoint",
+   "description": "Newsreader, 9 pt optical size",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_NinePoint-Regular.ttf",
+     "size": 118596,
+     "crc32": 840711900
+    },
+    {
+     "name": "NV_NinePoint-Bold.ttf",
+     "size": 120668,
+     "crc32": 424332488
+    },
+    {
+     "name": "NV_NinePoint-Italic.ttf",
+     "size": 129604,
+     "crc32": 505592522
+    },
+    {
+     "name": "NV_NinePoint-BoldItalic.ttf",
+     "size": 132004,
+     "crc32": 1848444165
+    }
+   ]
+  },
+  {
+   "name": "NV Publica",
+   "description": "PT Serif with tighter line spacing",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Publica-Regular.ttf",
+     "size": 324200,
+     "crc32": 140840598
+    },
+    {
+     "name": "NV_Publica-Bold.ttf",
+     "size": 305604,
+     "crc32": 789746630
+    },
+    {
+     "name": "NV_Publica-Italic.ttf",
+     "size": 340340,
+     "crc32": 3602823214
+    },
+    {
+     "name": "NV_Publica-BoldItalic.ttf",
+     "size": 301832,
+     "crc32": 3539182794
+    }
+   ]
+  },
+  {
+   "name": "NV Publica Wide",
+   "description": "PT Serif Caption, wider; no bold",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "italic"
+   ],
+   "files": [
+    {
+     "name": "NV_Publica_Wide-Regular.ttf",
+     "size": 361120,
+     "crc32": 3162866153
+    },
+    {
+     "name": "NV_Publica_Wide-Italic.ttf",
+     "size": 369504,
+     "crc32": 322551196
+    }
+   ]
+  },
+  {
+   "name": "NV Sable",
+   "description": "Lora with tighter line spacing",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Sable-Regular.ttf",
+     "size": 135872,
+     "crc32": 3805558082
+    },
+    {
+     "name": "NV_Sable-Bold.ttf",
+     "size": 135600,
+     "crc32": 167707012
+    },
+    {
+     "name": "NV_Sable-Italic.ttf",
+     "size": 141564,
+     "crc32": 3085383045
+    },
+    {
+     "name": "NV_Sable-BoldItalic.ttf",
+     "size": 142268,
+     "crc32": 2776466168
+    }
+   ]
+  },
+  {
+   "name": "NV Scarlet",
+   "description": "Cochineal, a serif close to Minion",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Scarlet-Regular.ttf",
+     "size": 370076,
+     "crc32": 2576044587
+    },
+    {
+     "name": "NV_Scarlet-Bold.ttf",
+     "size": 382712,
+     "crc32": 3696274271
+    },
+    {
+     "name": "NV_Scarlet-Italic.ttf",
+     "size": 384508,
+     "crc32": 284444321
+    },
+    {
+     "name": "NV_Scarlet-BoldItalic.ttf",
+     "size": 370568,
+     "crc32": 1457190094
+    }
+   ]
+  },
+  {
+   "name": "NV Tabula",
+   "description": "IBM Plex Serif with tighter line spacing",
+   "languages": "Latin, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Tabula-Regular.ttf",
+     "size": 161328,
+     "crc32": 2234407806
+    },
+    {
+     "name": "NV_Tabula-Bold.ttf",
+     "size": 162064,
+     "crc32": 1392249306
+    },
+    {
+     "name": "NV_Tabula-Italic.ttf",
+     "size": 171084,
+     "crc32": 88358311
+    },
+    {
+     "name": "NV_Tabula-BoldItalic.ttf",
+     "size": 171008,
+     "crc32": 723907688
+    }
+   ]
+  },
+  {
+   "name": "NV Technical",
+   "description": "STIX Two Text, for technical reading",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Technical-Regular.ttf",
+     "size": 393352,
+     "crc32": 1397838026
+    },
+    {
+     "name": "NV_Technical-Bold.ttf",
+     "size": 393972,
+     "crc32": 1728835074
+    },
+    {
+     "name": "NV_Technical-Italic.ttf",
+     "size": 422848,
+     "crc32": 2196497076
+    },
+    {
+     "name": "NV_Technical-BoldItalic.ttf",
+     "size": 418484,
+     "crc32": 1270521659
+    }
+   ]
+  },
+  {
+   "name": "NV Yrsa",
+   "description": "Yrsa, drawn 15% larger",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Yrsa-Regular.ttf",
+     "size": 123876,
+     "crc32": 1022720072
+    },
+    {
+     "name": "NV_Yrsa-Bold.ttf",
+     "size": 123316,
+     "crc32": 2201230998
+    },
+    {
+     "name": "NV_Yrsa-Italic.ttf",
+     "size": 160188,
+     "crc32": 194522688
+    },
+    {
+     "name": "NV_Yrsa-BoldItalic.ttf",
+     "size": 159528,
+     "crc32": 653406889
+    }
+   ]
+  },
+  {
+   "name": "NV Zilla Slab",
+   "description": "Zilla Slab, drawn 10% larger",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Zilla_Slab-Regular.ttf",
+     "size": 167568,
+     "crc32": 988069739
+    },
+    {
+     "name": "NV_Zilla_Slab-Bold.ttf",
+     "size": 168256,
+     "crc32": 2366973687
+    },
+    {
+     "name": "NV_Zilla_Slab-Italic.ttf",
+     "size": 174680,
+     "crc32": 2133784871
+    },
+    {
+     "name": "NV_Zilla_Slab-BoldItalic.ttf",
+     "size": 175124,
+     "crc32": 3135494708
+    }
+   ]
+  },
+  {
+   "name": "NV Lodestar",
+   "description": "Cooper Hewitt sans-serif at medium weight",
+   "languages": "Latin",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Lodestar-Regular.ttf",
+     "size": 62256,
+     "crc32": 3717303708
+    },
+    {
+     "name": "NV_Lodestar-Bold.ttf",
+     "size": 61512,
+     "crc32": 3393284811
+    },
+    {
+     "name": "NV_Lodestar-Italic.ttf",
+     "size": 66872,
+     "crc32": 424561139
+    },
+    {
+     "name": "NV_Lodestar-BoldItalic.ttf",
+     "size": 65828,
+     "crc32": 1775785797
+    }
+   ]
+  },
+  {
+   "name": "NV Disleksio",
+   "description": "OpenDyslexic variant for dyslexic readers",
+   "languages": "Latin, Greek, Cyrillic",
+   "styles": [
+    "regular",
+    "bold",
+    "italic",
+    "bolditalic"
+   ],
+   "files": [
+    {
+     "name": "NV_Disleksio-Regular.ttf",
+     "size": 421300,
+     "crc32": 4256518156
+    },
+    {
+     "name": "NV_Disleksio-Bold.ttf",
+     "size": 477256,
+     "crc32": 2775314475
+    },
+    {
+     "name": "NV_Disleksio-Italic.ttf",
+     "size": 424040,
+     "crc32": 405097871
+    },
+    {
+     "name": "NV_Disleksio-BoldItalic.ttf",
+     "size": 469600,
+     "crc32": 2861461016
     }
    ]
   }

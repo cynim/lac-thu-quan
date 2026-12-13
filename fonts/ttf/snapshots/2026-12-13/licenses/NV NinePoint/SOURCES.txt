@@ -1,0 +1,6 @@
+NV NinePoint: Newsreader (https://github.com/productiontype/Newsreader) as modified in https://github.com/nicoverbruggen/ebook-fonts.
+NV_NinePoint-Regular.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_NinePoint-Regular.ttf
+NV_NinePoint-Bold.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_NinePoint-Bold.ttf
+NV_NinePoint-Italic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_NinePoint-Italic.ttf
+NV_NinePoint-BoldItalic.ttf: unmodified copy of https://raw.githubusercontent.com/nicoverbruggen/ebook-fonts/f875aca16d3e871a01af52c854b67bc7f7abce9d/fonts/extra/NV_NinePoint-BoldItalic.ttf
+OFL.txt: https://raw.githubusercontent.com/productiontype/Newsreader/master/OFL.txt
