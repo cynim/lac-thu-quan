@@ -5,17 +5,26 @@ CrossInk's Download Fonts offers .cpfont packs: one bitmap file per point size,
 8 to 20 pt. Readers built with CROSSINK_SCALABLE_FONTS draw static .ttf and
 .otf faces at any size, which on a dense panel such as the Metalio E-Ink 4
 Plus's is what makes the larger sizes possible. This writes the same families
-CrossInk offers (lib/EpdFont/scripts/sd-fonts.yaml) as outline faces, plus the
-catalog the reader reads, to a folder that can be served as static files:
+CrossInk offers (lib/EpdFont/scripts/sd-fonts.yaml) as outline faces, then the
+families of scripts/ttf-font-collections.yaml, which other people publish as
+static faces, plus the catalog the reader reads, to a folder that can be served
+as static files:
 
     fonts.json                         the catalog (manifest version 1)
     snapshots/<name>/<face files>      every face of every family, one folder
+    snapshots/<name>/SHA256SUMS        the SHA-256 of every face
     snapshots/<name>/licenses/<Family>/  the family's license and SOURCES.txt
 
 The firmware finds the catalog through FONT_MANIFEST_URL (see the Metalio
 E-Ink 4 Plus environment in platformio.ini); the catalog's "baseUrl" names the
 snapshot folder the faces come from. A snapshot that exists is never
 rewritten: a new set of faces is a new snapshot, and fonts.json moves to it.
+The catalog has one folder for all faces, so a new snapshot holds every
+family again. A family the catalog already offers is carried over from the
+snapshot it is in, byte for byte with its licenses folder, and not made again:
+its sources may have moved on and fontTools stamps the time into an instance,
+and a face that differs by one byte is an update to every reader that has it.
+--refresh <family> makes one again from its sources, --refresh-all every one.
 
 How each face is made:
 
@@ -47,8 +56,9 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+import zipfile
 import zlib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import yaml
 from fontTools.ttLib import TTFont
@@ -56,6 +66,7 @@ from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = ROOT / "lib" / "EpdFont" / "scripts" / "sd-fonts.yaml"
+DEFAULT_COLLECTIONS = ROOT / "scripts" / "ttf-font-collections.yaml"
 FONTS_MANIFEST_VERSION = 1
 
 # HalScalableFont::MaxFileBytes and MaxFamilyBytes.
@@ -102,11 +113,32 @@ def fetch(url: str) -> bytes:
 
 
 def cached(url: str, cache: Path) -> Path:
-    path = cache / hashlib.sha256(url.encode()).hexdigest()[:16] / urllib.parse.unquote(url.rsplit("/", 1)[1])
+    """The file at url, fetched once. "<zip URL>!<member>" is a file inside a zip."""
+    archive_url, _, member = url.partition(".zip!")
+    name = PurePosixPath(member).name if member else urllib.parse.unquote(url.rsplit("/", 1)[1])
+    path = cache / hashlib.sha256(url.encode()).hexdigest()[:16] / name
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(fetch(url))
+        if member:
+            with zipfile.ZipFile(cached(archive_url + ".zip", cache)) as archive:
+                path.write_bytes(archive.read(member))
+        else:
+            path.write_bytes(fetch(url))
     return path
+
+
+def load_collections(path: Path) -> list[dict]:
+    """The families of ttf-font-collections.yaml, in the form sd-fonts.yaml gives them."""
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    sources = config.get("sources", {})
+    families = []
+    for family in config["families"]:
+        family = dict(family)
+        stem = family.pop("stem").format(**sources)
+        family["styles"] = {style: {"url": f"{stem}-{STYLE_NAMES[style]}.ttf"} for style in family["styles"]}
+        family["license"] = [entry.format(**sources) for entry in family["license"]]
+        families.append(family)
+    return families
 
 
 def license_candidates(family: str, url: str) -> list[str]:
@@ -130,6 +162,33 @@ def find_license(family: str, url: str, cache: Path) -> tuple[str, bytes]:
         except RuntimeError:
             continue
     raise RuntimeError(f"{family}: no license found for {url}")
+
+
+def license_files(family: dict, first_url: str, first_face: Path, cache: Path) -> list[tuple[str, bytes, str]]:
+    """(file name, text, where it is from) for each license file of a family."""
+    label = family["name"]
+    if "license" not in family:
+        url, text = find_license(label, first_url, cache)
+        declared = [(url, text)]
+    else:
+        declared = [(entry, None) for entry in family["license"]]
+    found = []
+    for origin, text in declared:
+        if origin == "embedded":
+            embedded = TTFont(first_face, lazy=True)["name"].getDebugName(13) or ""
+            if "PERMISSION & CONDITIONS" not in embedded:
+                raise ValueError(f"{label}: {first_face.name} does not carry the text of its license")
+            found.append(("LICENSE.txt", embedded.replace("\r\n", "\n").encode("utf-8"),
+                          f"the license field (name ID 13) of {first_face.name}"))
+            continue
+        name = urllib.parse.unquote(origin.rsplit("/", 1)[1])
+        if "." not in name:
+            name += ".txt"
+        found.append((name, text if text is not None else cached(origin, cache).read_bytes(), origin))
+    names = [name for name, _, _ in found]
+    if len(set(names)) != len(names):
+        raise ValueError(f"{label}: two license files named alike: {names}")
+    return found
 
 
 def is_italic(font: TTFont) -> bool:
@@ -202,29 +261,52 @@ def build_family(family: dict, snapshot: Path, cache: Path) -> dict:
         data = path.read_bytes()
         if len(data) > MAX_FACE_BYTES:
             raise ValueError(f"{label}: {file_name} is {len(data)} bytes, over the reader's 2 MiB")
-        files.append({"name": file_name, "size": len(data), "crc32": zlib.crc32(data) & 0xFFFFFFFF,
-                      "sha256": hashlib.sha256(data).hexdigest()})
+        files.append({"name": file_name, "size": len(data), "crc32": zlib.crc32(data) & 0xFFFFFFFF})
         styles.append(style)
     total = sum(f["size"] for f in files)
     if total > MAX_FAMILY_BYTES:
         raise ValueError(f"{label}: {total} bytes, over the reader's 6 MiB for a family")
-    license_url, license_text = find_license(label, first_url, cache)
     licenses = snapshot / "licenses" / label
     licenses.mkdir(parents=True, exist_ok=True)
-    license_name = license_url.rsplit("/", 1)[1]
-    if "." not in license_name:
-        license_name += ".txt"
-    (licenses / license_name).write_bytes(license_text)
-    (licenses / "SOURCES.txt").write_text(
-        "\n".join(notes + [f"{license_name}: {license_url}"]) + "\n", encoding="utf-8", newline="\n")
+    if family.get("note"):
+        notes.insert(0, family["note"])
+    for license_name, license_text, origin in license_files(family, first_url, snapshot / files[0]["name"], cache):
+        (licenses / license_name).write_bytes(license_text)
+        notes.append(f"{license_name}: {origin}")
+    (licenses / "SOURCES.txt").write_text("\n".join(notes) + "\n", encoding="utf-8", newline="\n")
     print(f"{label:26} {total / 1048576:5.2f} MiB  {len(files)} faces")
     return {"name": label, "description": family.get("description", label),
             "languages": family.get("languages", ""), "styles": styles, "files": files}
 
 
+def carry_over(entry: dict, previous: Path, snapshot: Path) -> dict:
+    """Copy a family the catalog already offers from the snapshot it is in."""
+    label = entry["name"]
+    files = []
+    for file in entry["files"]:
+        data = (previous / file["name"]).read_bytes()
+        if len(data) != file["size"] or zlib.crc32(data) & 0xFFFFFFFF != file["crc32"]:
+            raise ValueError(f"{label}: {file['name']} in {previous} is not the face the catalog lists")
+        (snapshot / file["name"]).write_bytes(data)
+        files.append({"name": file["name"], "size": file["size"], "crc32": file["crc32"]})
+    shutil.copytree(previous / "licenses" / label, snapshot / "licenses" / label)
+    print(f"{label:26} {sum(f['size'] for f in files) / 1048576:5.2f} MiB  {len(files)} faces, carried over")
+    return {**entry, "files": files}
+
+
+def reader_key(name: str) -> str:
+    """What the reader compares to tell families apart (normalizedFontFamilyName)."""
+    return "".join(c for c in name.lower() if c.isascii() and c.isalnum())
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="CrossInk's font list")
+    parser.add_argument("--collections", type=Path, default=DEFAULT_COLLECTIONS,
+                        help="the families published elsewhere as static faces")
+    parser.add_argument("--refresh", action="append", default=[], metavar="FAMILY",
+                        help="make this family again from its sources; may be repeated")
+    parser.add_argument("--refresh-all", action="store_true", help="make every family again from its sources")
     parser.add_argument("--output", type=Path, required=True, help="the folder served as <base URL>")
     parser.add_argument("--base-url", required=True, help="URL of --output, ending in /")
     parser.add_argument("--snapshot", default=datetime.date.today().isoformat())
@@ -243,19 +325,37 @@ def main() -> int:
         shutil.rmtree(staging)
     staging.mkdir(parents=True)
 
-    config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
-    families = [build_family(family, staging, cache) for family in config["families"]]
+    wanted = yaml.safe_load(args.config.read_text(encoding="utf-8"))["families"] + load_collections(args.collections)
+    keys = [reader_key(family["name"]) for family in wanted]
+    alike = sorted({family["name"] for family, key in zip(wanted, keys) if keys.count(key) > 1})
+    if alike:
+        raise ValueError(f"families the reader cannot tell apart: {alike}")
+    unknown = sorted(set(args.refresh) - {family["name"] for family in wanted})
+    if unknown:
+        raise ValueError(f"--refresh names no family of the lists: {unknown}")
+
+    # What the catalog offers now, and the snapshot it is in.
+    published, previous = {}, None
+    catalog_path = args.output / "fonts.json"
+    if catalog_path.exists() and not args.refresh_all:
+        current = json.loads(catalog_path.read_text(encoding="utf-8"))
+        previous = args.output / "snapshots" / urllib.parse.unquote(current["baseUrl"].rstrip("/").rsplit("/", 1)[1])
+        published = {family["name"]: family for family in current["families"] if family["name"] not in args.refresh}
+
+    families = [carry_over(published[family["name"]], previous, staging) if family["name"] in published
+                else build_family(family, staging, cache) for family in wanted]
     names = [f["name"] for family in families for f in family["files"]]
     duplicates = {n for n in names if names.count(n) > 1}
     if duplicates:
         raise ValueError(f"face file names used twice: {sorted(duplicates)}")
+    sums = "".join(f"{hashlib.sha256((staging / name).read_bytes()).hexdigest()}  {name}\n" for name in sorted(names))
+    (staging / "SHA256SUMS").write_text(sums, encoding="utf-8", newline="\n")
     staging.rename(snapshot)
 
     catalog = {"version": FONTS_MANIFEST_VERSION,
                "baseUrl": f"{args.base_url}snapshots/{urllib.parse.quote(args.snapshot)}/",
                "families": families}
-    (args.output / "fonts.json").write_text(json.dumps(catalog, indent=1, ensure_ascii=False) + "\n",
-                                            encoding="utf-8", newline="\n")
+    catalog_path.write_text(json.dumps(catalog, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(families)} families, {len(names)} faces in {snapshot}")
     return 0
 
