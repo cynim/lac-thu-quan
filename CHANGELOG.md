@@ -12,6 +12,10 @@
 - Touch readers: `Settings > Controls > Taps & Gestures > Long-press Time` sets how long a finger rests on a word before it is selected for Look Up or Clip: 0.3, 0.5, 0.7 or 1.0 seconds. It starts at one second, as before, and at 0.3 seconds on the Metalio E-Ink 4 Plus, where the panel's supply also starts to come up as soon as the hold completes, so the highlight is not kept waiting for it.
 - X-Ray: in an EPUB with a `<book name>.xray.json` sidecar beside it (the `kobalt-xray/1` format of the Kobalt X-Ray plugin), Look Up on a character, place, or term opens a card limited to what the book has told up to the current page. Other words go to the dictionary as before, Look Up is offered even when no dictionary is installed, and the sidecar follows a book that CrossInk renames or moves. See [X-Ray](docs/xray.md).
 
+### Fixed
+
+- Metalio E-Ink 4 Plus: a short press of the power button set to `Next Page` no longer leaves faint traces of another page on the one it turns to.
+
 ## [v2.0.0] - 2026-11-24
 
 ### Added

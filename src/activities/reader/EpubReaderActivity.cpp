@@ -3134,6 +3134,9 @@ bool EpubReaderActivity::idlePrepareNextPage() {
 #if CROSSINK_PAGE_TURN_TIMING
     const unsigned long frameStartedAt = millis();
 #endif
+    // The driver keeps one frame, and this call drops the one it has: no other
+    // set may go on claiming it.
+    preparedPages.forgetFramesAhead();
     prepared.frameAhead = renderer.prepareNextFrame(prepared.bw.get(), prepared.lsb.get(), prepared.msb.get(),
                                                     SETTINGS.pageTurnAnimation, inputPending, this);
     // Without input in the way the driver's answer will not change while this
@@ -3250,6 +3253,12 @@ void EpubReaderActivity::idlePrewarmNextPage() {
   RenderLock lock(*this, RenderLock::Mode::Try);
   if (!lock.ownsLock()) return;
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // A turn has moved section->currentPage and its render has not run yet. A
+  // turn asked for outside this activity's loop (a short Power press goes
+  // through main.cpp) has its render started only after this tick. Preparing
+  // now would take the driver's frame from the page about to be shown, and
+  // make that page wait.
+  if (turnMayUsePreparedPage) return;
   if (idlePrepareNextPage()) return;
 #endif
 
