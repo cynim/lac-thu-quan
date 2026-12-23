@@ -113,7 +113,7 @@ const uint8_t* ScaledFont::scaleGlyph(const uint32_t index) {
   const EpdGlyph& src = source_->glyph[index];
   const EpdGlyph& dst = glyphs_[index];
   if (dst.width == 0 || dst.height == 0) return nullptr;
-  const uint8_t* bitmap = renderer_->getGlyphBitmap(source_, &src);
+  const uint8_t* bitmap = renderer_->getGlyphBitmap({source_, &src, index});
   if (!bitmap) return nullptr;
 
   const int srcW = src.width;

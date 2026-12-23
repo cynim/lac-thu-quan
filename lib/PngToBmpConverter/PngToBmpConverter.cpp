@@ -496,7 +496,8 @@ static void convertScanlineToGray(const PngDecodeContext& ctx, uint8_t* grayRow)
 
 bool PngToBmpConverter::pngFileToBmpStreamInternal(FsFile& pngFile, Print& bmpOut, int targetWidth, int targetHeight,
                                                    bool oneBit, bool crop, bool adaptiveContain,
-                                                   ImageToneProfile toneProfile, bool gray8Requested) {
+                                                   ImageToneProfile toneProfile, MonoDither monoDither,
+                                                   bool gray8Requested) {
   // 8-bit output is used only for the gray copies stored after covers and thumbnails, on gray-UI builds.
   // Like USE_8BIT_OUTPUT it writes undithered rows, and oneBit takes precedence over it.
   const bool eightBit = (USE_8BIT_OUTPUT || (CROSSPOINT_GRAY_UI && gray8Requested)) && !oneBit;
@@ -704,7 +705,7 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(FsFile& pngFile, Print& bmpOu
   std::unique_ptr<Atkinson1BitDitherer> atkinson1BitDitherer;
 
   if (oneBit) {
-    atkinson1BitDitherer = makeUniqueNoThrow<Atkinson1BitDitherer>(outWidth);
+    atkinson1BitDitherer = makeUniqueNoThrow<Atkinson1BitDitherer>(outWidth, monoDither);
     if (!atkinson1BitDitherer || !atkinson1BitDitherer->isValid()) {
       LOG_ERR("PNG", "OOM: Atkinson1BitDitherer or row buffers");
       return false;
@@ -906,8 +907,10 @@ bool PngToBmpConverter::pngFileToBmpStream(FsFile& pngFile, Print& bmpOut, bool 
 }
 
 bool PngToBmpConverter::pngFileTo1BitBmpStreamWithSize(FsFile& pngFile, Print& bmpOut, int targetMaxWidth,
-                                                       int targetMaxHeight, bool adaptiveContain) {
-  return pngFileToBmpStreamInternal(pngFile, bmpOut, targetMaxWidth, targetMaxHeight, true, true, adaptiveContain);
+                                                       int targetMaxHeight, bool adaptiveContain,
+                                                       MonoDither monoDither) {
+  return pngFileToBmpStreamInternal(pngFile, bmpOut, targetMaxWidth, targetMaxHeight, true, true, adaptiveContain,
+                                    ImageToneProfile::Legacy, monoDither);
 }
 
 // The 8-bit grayscale twin of pngFileToBmpStream: same size and crop
@@ -915,12 +918,12 @@ bool PngToBmpConverter::pngFileToGray8BmpStream(FsFile& pngFile, Print& bmpOut, 
   const int targetWidth = display.getDisplayHeight();
   const int targetHeight = display.getDisplayWidth();
   return pngFileToBmpStreamInternal(pngFile, bmpOut, targetWidth, targetHeight, false, crop, false,
-                                    ImageToneProfile::Legacy, true);
+                                    ImageToneProfile::Legacy, MonoDither::Atkinson, true);
 }
 
 // Convert to an 8-bit grayscale BMP of the same size and crop as the 1-bit thumbnail
 bool PngToBmpConverter::pngFileToGray8BmpStreamWithSize(FsFile& pngFile, Print& bmpOut, int targetMaxWidth,
                                                         int targetMaxHeight, bool adaptiveContain) {
   return pngFileToBmpStreamInternal(pngFile, bmpOut, targetMaxWidth, targetMaxHeight, false, true, adaptiveContain,
-                                    ImageToneProfile::Legacy, true);
+                                    ImageToneProfile::Legacy, MonoDither::Atkinson, true);
 }

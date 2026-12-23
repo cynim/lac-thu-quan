@@ -73,6 +73,7 @@ bool HomeCoverCache::paint(fui::Rect rect, size_t index, const std::string& path
   cachedCovers[index].valid = false;
   bool drawn = false;
   if (!path.empty() && Storage.openFileForRead("HOME", path, coverFile)) {
+#if GFX_RENDERER_UI_SCALE
     if (coverBitmap.parseHeaders() == BmpReaderError::Ok && coverBitmap.rewindToData() == BmpReaderError::Ok &&
         coverBitmap.getWidth() > 0 && coverBitmap.getHeight() > 0) {
       // The thumbnail's pixels are physical; lay it out in the slot's units.
@@ -83,6 +84,13 @@ bool HomeCoverCache::paint(fui::Rect rect, size_t index, const std::string& path
       const int x = rect.x + std::max(0, (rect.width - width) / 2);
       const int y = rect.y + std::max(0, (rect.height - height) / 2);
       drawn = renderer.drawBitmap(coverBitmap, x, y, rect.width, rect.height, cropX, cropY);
+#else
+    // Match the actual painter rectangle; never resample the dither pattern.
+    if (coverBitmap.parseHeaders() == BmpReaderError::Ok && coverBitmap.is1Bit() &&
+        coverBitmap.getWidth() == rect.width && coverBitmap.getHeight() == rect.height &&
+        coverBitmap.rewindToData() == BmpReaderError::Ok) {
+      drawn = renderer.drawBitmap(coverBitmap, rect.x, rect.y, rect.width, rect.height);
+#endif
     }
     coverFile.close();
   }

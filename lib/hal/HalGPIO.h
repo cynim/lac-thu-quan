@@ -143,6 +143,8 @@ class HalGPIO {
   bool wasPinch(float& scale) const;
   bool wasTouchActivity() const;
 #else
+  // Preserve instance signatures across capability builds, including pointers-to-members.
+  // cppcheck-suppress-begin functionStatic
   constexpr bool hasTouch() const { return false; }
   constexpr bool supportsMultiTouch() const { return false; }
   constexpr TouchSnapshot getTouchSnapshot() const { return {}; }
@@ -155,6 +157,7 @@ class HalGPIO {
   constexpr void discardBufferedTouch() const {}
   uint32_t touchFrameTime() const { return millis(); }
   constexpr bool wasPinch(float&) const { return false; }
+  // cppcheck-suppress-end functionStatic
 #endif
 #if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_METALIO_EINK4_PLUS
   // True while a key or the touch panel needs sampling now: the power key or a
@@ -188,9 +191,17 @@ class HalGPIO {
   // Check if USB is connected
   bool isUsbConnected() const;
 
+#if FREEINK_DEVICE_PICCO && !defined(SIMULATOR)
+  // Charger input rail only: an unknown reading is not a disconnect.
+  bool readUsbInputPower(bool& present) const;
+#endif
+
   // Return the latest loop-owned sample. Before the first update(), fall back
   // to a direct probe so setup-time callers still report external power.
   bool isUsbConnectedCached() const;
+#if FREEINK_DEVICE_X3
+  bool isUsbHostConnected() const;
+#endif
 
   // Whether a cold boot with no USB detected can be trusted to mean a held
   // power button on the active board's power topology.

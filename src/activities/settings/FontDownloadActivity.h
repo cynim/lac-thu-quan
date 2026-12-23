@@ -153,6 +153,7 @@ class FontDownloadActivity : public Activity {
 
   void onWifiSelectionComplete(bool success);
   bool fetchAndParseManifest();
+  bool parseManifest(HalFile& manifestFile);
   bool internManifestString(const char* text, const char*& out);
   bool rebuildListItems();
   const SdCardFontFamilyInfo* findInstalledFamilyCandidate(const char* familyName) const;

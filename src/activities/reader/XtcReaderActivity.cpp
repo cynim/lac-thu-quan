@@ -68,7 +68,7 @@ void drawToast(const GfxRenderer& renderer, const char* msg) {
 enum class XtchRenderPass { Base, Lsb, Msb };
 
 bool streamXtchRenderPass(const Xtc& xtc, const uint32_t pageIndex, const uint16_t pageWidth, const uint16_t pageHeight,
-                          GfxRenderer& renderer, const XtchRenderPass pass) {
+                          const GfxRenderer& renderer, const XtchRenderPass pass) {
   // XTC pages are rendered for the panel: draw them in physical pixels.
   const GfxRenderer::PhysicalScope physical(renderer);
   const size_t planeSize = (static_cast<size_t>(pageWidth) * pageHeight + 7) / 8;
@@ -195,6 +195,8 @@ void XtcReaderActivity::onExit() {
 void XtcReaderActivity::openReaderMenu() {
   bool hasChapters = false;
   std::string title;
+  int bookPercent = 0;
+  ReaderTimeLeftLabels timeLeft;
   {
     RenderLock lock(*this);
     if (!xtc) {
@@ -202,21 +204,26 @@ void XtcReaderActivity::openReaderMenu() {
     }
     hasChapters = xtc->hasChapters() && xtc->getChapterCount() > 0;
     title = xtc->getTitle();
+    if (xtc->getPageCount() > 0) {
+      const uint32_t page = std::min(currentPage, xtc->getPageCount() - 1);
+      bookPercent = xtc->calculateProgress(page);
+      timeLeft = getSummaryTimeLeft(page);
+    }
   }
 
   pauseReadingStatsTimer("reader_menu");
-  startActivityForResult(
-      std::make_unique<XtcReaderMenuActivity>(renderer, mappedInput, std::move(title), hasChapters, stats.isCompleted,
-                                              SETTINGS.shouldTrackReadingStats(), bookStatsEnabled),
-      [this](const ActivityResult& result) {
-        const auto* menu = std::get_if<MenuResult>(&result.data);
-        if (result.isCancelled || menu == nullptr) {
-          resumeReadingStatsTimer("reader_menu_return");
-          requestUpdate();
-          return;
-        }
-        onReaderMenuConfirm(menu->action);
-      });
+  startActivityForResult(std::make_unique<XtcReaderMenuActivity>(renderer, mappedInput, std::move(title), hasChapters,
+                                                                 stats.isCompleted, SETTINGS.shouldTrackReadingStats(),
+                                                                 bookStatsEnabled, bookPercent, timeLeft),
+                         [this](const ActivityResult& result) {
+                           const auto* menu = std::get_if<MenuResult>(&result.data);
+                           if (result.isCancelled || menu == nullptr) {
+                             resumeReadingStatsTimer("reader_menu_return");
+                             requestUpdate();
+                             return;
+                           }
+                           onReaderMenuConfirm(menu->action);
+                         });
 }
 
 void XtcReaderActivity::loop() {
@@ -273,10 +280,13 @@ void XtcReaderActivity::loop() {
   EndOfBookOptions::Action endOfBookAction = EndOfBookOptions::Action::None;
   std::string openPath;
   bool endOfBookNeedsUpdate = false;
+  bool endOfBookMenuOpen = false;
   {
     RenderLock lock(*this);
     if (currentPage >= xtc->getPageCount() && endOfBookOptions && endOfBookOptions->menuActive()) {
-      endOfBookAction = endOfBookOptions->handleMenuInput(mappedInput, &openPath);
+      endOfBookMenuOpen = true;
+      endOfBookAction = endOfBookOptions->handleMenuInput(
+          mappedInput, mappedInput.wasReleased(MappedInputManager::Button::Confirm), &openPath);
       if (endOfBookAction == EndOfBookOptions::Action::LastPage) {
         const uint32_t pageCount = xtc->getPageCount();
         currentPage = pageCount > 0 ? pageCount - 1 : 0;
@@ -301,6 +311,10 @@ void XtcReaderActivity::loop() {
       return;
     case EndOfBookOptions::Action::None:
       break;
+  }
+  if (endOfBookMenuOpen && (mappedInput.isPhysicalPressed(MappedInputManager::Button::Power) ||
+                            mappedInput.wasReleased(MappedInputManager::Button::Power))) {
+    return;
   }
 
   if (longPressMenuHandled) {
@@ -763,6 +777,29 @@ void XtcReaderActivity::recordForwardPageTurn(const uint32_t seconds, const bool
   }
 }
 
+ReaderTimeLeftLabels XtcReaderActivity::getSummaryTimeLeft(const uint32_t page) const {
+  ReaderTimeLeftLabels labels;
+  const auto top = SETTINGS.readerStatusBar(ReaderStatusBarPosition::Top);
+  const auto bottom = SETTINGS.readerStatusBar(ReaderStatusBarPosition::Bottom);
+  const auto mode = SETTINGS.xtcStatusBarMode;
+  const bool topEnabled =
+      mode == CrossPointSettings::XTC_STATUS_BAR_TOP || mode == CrossPointSettings::XTC_STATUS_BAR_BOTH;
+  const bool bottomEnabled =
+      mode == CrossPointSettings::XTC_STATUS_BAR_BOTTOM || mode == CrossPointSettings::XTC_STATUS_BAR_BOTH;
+  const auto topConfig =
+      xtcStatusBarConfigForDisplay(ReaderStatusBarPosition::Top, SETTINGS.legacyXtcTopUsesBottom, top, bottom);
+  const auto uses = [&](const ReaderStatusBarItem item) {
+    return (topEnabled && topConfig.contains(item)) || (bottomEnabled && bottom.contains(item));
+  };
+  if (uses(ReaderStatusBarItem::TimeLeftBook)) formatTimeLeftLabel(labels.book, sizeof(labels.book), page, true);
+  xtc::ChapterInfo chapter{};
+  if (uses(ReaderStatusBarItem::TimeLeftChapter) && xtc->getChapterForPage(page, chapter) &&
+      chapter.endPage >= chapter.startPage) {
+    formatTimeLeftLabel(labels.chapter, sizeof(labels.chapter), page, false);
+  }
+  return labels;
+}
+
 bool XtcReaderActivity::formatTimeLeftLabel(char* buf, const size_t len, const uint32_t pageToRender,
                                             const bool bookEstimate) const {
   if (!buf || len == 0 || !xtc) {
@@ -835,13 +872,7 @@ void XtcReaderActivity::setBookCompleted(const bool isCompleted) {
     return;
   }
 
-  stats.isCompleted = isCompleted;
-  if (isCompleted && statsTrackingActive && !stats.finishedDateManual) {
-    ReadingStatsDateTime now;
-    if (getCurrentLocalReadingStatsDateTime(now)) {
-      stats.finishedDate = now.date;
-    }
-  }
+  stats.setCompleted(isCompleted);
 
   const bool saved = stats.save(xtc->getCachePath());
   if (saved) pendingSync.mark(xtc->getPath(), SyncPending::STATS_BIT);
@@ -876,6 +907,7 @@ bool XtcReaderActivity::getFrontlightPanelBookDetails(FrontlightPanelBookDetails
   xtc::ChapterInfo chapter{};
   if (xtc->getChapterForPage(page, chapter)) details.chapter = chapter.name;
   details.progressPercent = xtc->calculateProgress(page);
+  details.timeLeft = getSummaryTimeLeft(page);
   return true;
 }
 
@@ -1407,6 +1439,13 @@ void XtcReaderActivity::renderStatusBarOverlay(const StatusBarOverlayPosition po
 }
 
 void XtcReaderActivity::renderPage(const uint32_t pageToRender) {
+  renderedProgressPermille = ReadingSessionJournal::UNKNOWN_PROGRESS;
+  const auto pageRendered = [&]() {
+    // render() checks the page bounds before entering renderPage().
+    const int basisPoints = static_cast<int>((pageToRender + 1ULL) * 10000 / xtc->getPageCount());
+    renderedProgressPermille = (basisPoints + 5) / 10;
+    pluginEvents.rendered(basisPoints);
+  };
   // Pre-rendered XTCH shades need the image waveform, not the text-only AA mode.
   const ReaderUtils::ReaderRefreshScope readerRefresh(renderer, GfxRenderer::RefreshContent::Image);
   const uint16_t pageWidth = xtc->getPageWidth();
@@ -1448,8 +1487,7 @@ void XtcReaderActivity::renderPage(const uint32_t pageToRender) {
           renderOverlays(false);
           return true;
         })) {
-      pluginEvents.rendered(xtc->getPageCount() ? static_cast<int>((pageToRender + 1ULL) * 10000 / xtc->getPageCount())
-                                                : 0);
+      pageRendered();
       return;
     }
 
@@ -1488,8 +1526,7 @@ void XtcReaderActivity::renderPage(const uint32_t pageToRender) {
     }
     renderOverlays(true);
     renderer.cleanupGrayscaleWithFrameBuffer();
-    pluginEvents.rendered(xtc->getPageCount() ? static_cast<int>((pageToRender + 1ULL) * 10000 / xtc->getPageCount())
-                                              : 0);
+    pageRendered();
     return;
   }
 
@@ -1557,8 +1594,7 @@ void XtcReaderActivity::renderPage(const uint32_t pageToRender) {
 
   // Display with appropriate refresh
   ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh);
-  pluginEvents.rendered(xtc->getPageCount() ? static_cast<int>((pageToRender + 1ULL) * 10000 / xtc->getPageCount())
-                                            : 0);
+  pageRendered();
 }
 
 bool XtcReaderActivity::saveProgress(const uint32_t page) {
@@ -1606,7 +1642,7 @@ void XtcReaderActivity::loadProgress() {
   }
 }
 
-bool XtcReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, GfxRenderer& renderer) {
+bool XtcReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, const GfxRenderer& renderer) {
   Xtc xtc(filePath, "/.crosspoint");
   if (!xtc.load()) {
     LOG_DBG("SLP", "XTC: failed to load %s", filePath.c_str());
@@ -1713,7 +1749,7 @@ void XtcReaderActivity::startDailyReadingInterval() {
   flushDeferredReadingStats(false);
   dailyReadingSession.start(local, SETTINGS.clockUtcOffsetQ);
   readingSessionDates.start(local, SETTINGS.clockUtcOffsetQ);
-  readingSessionJournal.start(local, SETTINGS.clockUtcOffsetQ);
+  readingSessionJournal.start(local, SETTINGS.clockUtcOffsetQ, renderedProgressPermille);
 }
 
 bool XtcReaderActivity::checkpointReadingStatsBeforeRestart() {

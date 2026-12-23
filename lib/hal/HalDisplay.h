@@ -89,6 +89,10 @@ class HalDisplay {
   // Selected SDK driver identity; nullptr before display initialization.
   const char* getControllerName() const;
   const char* getPanelName() const;
+#if FREEINK_DEVICE_EEGO_A4
+  // Returns the saved median VCOM, or zero when the previous value was kept.
+  uint8_t calibrateVcom();
+#endif
 
   // Display dimensions
   static constexpr uint16_t DISPLAY_WIDTH = EInkDisplay::DISPLAY_WIDTH;
@@ -104,11 +108,18 @@ class HalDisplay {
                             bool fromProgmem = false) const;
 
   void displayBuffer(RefreshMode mode = RefreshMode::FAST_REFRESH, bool turnOffScreen = false);
+  void displayWindow(uint16_t x, uint16_t y, uint16_t width, uint16_t height, bool turnOffScreen);
+  // True only on the pinned SDK driver that bounds the monochrome waveform's scan.
+  bool supportsBoundedMonochromeWindow() const;
+  bool canUpdateGrayscaleWindow() const;
+  bool displayGrayscaleWindow(uint16_t x, uint16_t y, uint16_t width, uint16_t height);
   // Persistently invert panel output while leaving framebuffer drawing in its
   // normal logical colors.
   void setInverted(bool inverted);
   // Called under RenderLock around book-page presentation, including its AA pass.
   void setReaderRefresh(bool reading);
+  // Short-lived eligibility, not a request to reset the driver or skip resync.
+  bool hasPlainUiBaselineForReaderEntry();
   void setOverlayFullTone(bool fullTone);
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
   // One-shot: the next fast frame appears as a sweep across the panel instead
@@ -230,6 +241,11 @@ class HalDisplay {
  private:
   void beginHardware();
   bool hardwareReady = false;
+#if defined(FREEINK_DEVICE_X4PRO) && FREEINK_DEVICE_X4PRO && !defined(SIMULATOR)
+  bool lastPaintWasPlainUi = false;
+  bool readerRefresh = false;
+#endif
+  void rejectPlainUiBaseline();
 #ifndef SIMULATOR
   StaticSemaphore_t beginDoneStorage{};
   SemaphoreHandle_t beginDone = nullptr;
