@@ -21,6 +21,8 @@
 
 ### Fixed
 
+- Metalio E-Ink 4 Plus: **Prepare Books While Charging** prepared nothing when **Sync on Sleep** had run first. Wi-Fi leaves the internal memory in pieces too small for chapter work (about 95 KB free, 30 KB at most in one piece, where a 48 KB piece is needed). The reader now finishes the sleep, restarts once into a start that only prepares books, and sleeps from there.
+- Metalio E-Ink 4 Plus: the `Indexing` label is shown over a book cover or a custom sleep picture drawn in 16 levels, where it was missing, and it has the interface's size on every sleep screen.
 - Metalio E-Ink 4 Plus: `Download Languages` failed part of the way with CrossInk 2.1.0 on the reader this build is checked on, because the reader ran out of internal memory during the encrypted download. More of the firmware's allocations now go to PSRAM (from 1,024 bytes up, where it was 4,096), as on CrossInk's other boards with PSRAM.
 - Footnote marks and other superscripts and subscripts are larger on readers with scalable fonts: five eighths the size of the text around them, where they were half, and smaller still (40% and less) in books that also give the raised link a smaller `font-size`, which made them close to unreadable ([#4](https://github.com/glaucon1984/crossink-xray/issues/4), [#5](https://github.com/glaucon1984/crossink-xray/issues/5)). A book opened before the update shows it after `Delete Book Cache`.
 - Metalio E-Ink 4 Plus: a short press of the power button set to `Next Page` no longer leaves faint traces of another page on the one it turns to.

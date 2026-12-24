@@ -72,7 +72,17 @@ bool ChargingBookPreparation::hasExternalPower() {
 
 void ChargingBookPreparation::render(GfxRenderer& renderer, SleepActivity* sleep) {
   if (done.load()) return;
-  LOG_INF("CHG", "Starting charging folder scan");
+  {
+    const auto heap = MemoryBudget::snapshot();
+    if (deferOnLowMemory_ && !MemoryBudget::hasHeapForOptionalEpubRebuild("CHG", "prepare books", 0)) {
+      LOG_INF("CHG", "Internal memory too broken up to prepare (free=%u max=%u); leaving it to a restart",
+              heap.freeHeap, heap.maxAllocHeap);
+      deferred_.store(true);
+      done.store(true);
+      return;
+    }
+    LOG_INF("CHG", "Starting charging folder scan: internal free=%u max=%u", heap.freeHeap, heap.maxAllocHeap);
+  }
 #ifndef SIMULATOR
   Storage.beginOptionalWrites();
 #endif
@@ -93,6 +103,7 @@ void ChargingBookPreparation::scan(GfxRenderer& renderer, SleepActivity* sleep) 
   options.onBuildCheckpoint = [] { delay(1); };
   bool snapshotSaved = false;
   bool stopScan = false;
+  unsigned skipped = 0;
   auto beginWork = [&]() {
 #ifdef SIMULATOR
     const auto total = Storage.totalBytes();
@@ -132,7 +143,14 @@ void ChargingBookPreparation::scan(GfxRenderer& renderer, SleepActivity* sleep) 
   const auto prepare = [&](const std::string& bookPath) {
     const auto start = [](void* context) { return (*static_cast<decltype(beginWork)*>(context))(); };
     const bool ok = EpubReaderActivity::prepareBookWhileCharging(bookPath, renderer, options, start, &beginWork);
-    if (!ok && !cancel.load()) LOG_DBG("CHG", "Skipped incomplete preparation: %s", bookPath.c_str());
+    if (!ok && !cancel.load()) {
+      // The first refusal says why in the log: a scan that prepares nothing
+      // otherwise looks the same as one with nothing to do.
+      if (skipped++ == 0) {
+        const auto heap = MemoryBudget::snapshot();
+        LOG_INF("CHG", "Skipped %s: internal free=%u max=%u", bookPath.c_str(), heap.freeHeap, heap.maxAllocHeap);
+      }
+    }
 #ifndef SIMULATOR
     stopScan = stopScan || Storage.optionalWritesFailed();
 #endif

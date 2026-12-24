@@ -619,6 +619,27 @@ class GfxRenderer {
     PhysicalScope(const PhysicalScope&) = delete;
     PhysicalScope& operator=(const PhysicalScope&) = delete;
   };
+  // The reverse, for a piece of interface drawn from inside a PhysicalScope: a
+  // label over a picture. While alive, this task's calls take logical units
+  // again where the board has a UI scale.
+  struct LogicalScope {
+#if GFX_RENDERER_UI_SCALE
+    bool previous;
+    explicit LogicalScope(const GfxRenderer&) : previous(physicalScope_) { physicalScope_ = false; }
+    ~LogicalScope() { physicalScope_ = previous; }
+#else
+    explicit LogicalScope(const GfxRenderer&) {}
+    ~LogicalScope() {}
+#endif
+    LogicalScope(const LogicalScope&) = delete;
+    LogicalScope& operator=(const LogicalScope&) = delete;
+  };
+  // A rectangle of the 1-bit frame buffer, in physical pixels of the current
+  // orientation, that displayGray16Bitmap() copies over the picture as black
+  // and white.
+  struct Gray16Overlay {
+    int x = 0, y = 0, width = 0, height = 0;
+  };
   // A bitmap's size in the caller's units: its pixels are physical, so under
   // UI scale it covers fewer logical units.
   int bitmapWidth(const Bitmap& bitmap) const { return uiScaleActive() ? lp(bitmap.getWidth()) : bitmap.getWidth(); }
@@ -834,8 +855,10 @@ class GfxRenderer {
   // 8-bit gray copy stored after it. False, with nothing shown, when there is
   // neither or the panel takes no 16-level image; the bitmap's read position
   // is then undefined (rewindToData() before drawing it another way).
+  // `overlay`, when given, is a part of the frame buffer drawn over the
+  // picture: black stays black, everything else is white.
   bool displayGray16Bitmap(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight, float cropX = 0,
-                           float cropY = 0) const;
+                           float cropY = 0, const Gray16Overlay* overlay = nullptr) const;
 #else
   static bool isGrayFrame() { return false; }
 #endif

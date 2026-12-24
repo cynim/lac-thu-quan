@@ -23,6 +23,7 @@ class SleepActivity final : public Activity {
         preserveSleepFrame(preserveSleepFrame) {}
   void onEnter() override;
   void showSleepPopup();
+  void skipSleepPopup() { sleepPopupShown = true; }
   void paintSleepScreen();
   bool needsPreparationSnapshot() const;
   void finishChargingScreen(bool showedIndicator) { cleanPreparationFrame = showedIndicator; }
@@ -44,7 +45,8 @@ class SleepActivity final : public Activity {
 #endif
   mutable std::string preparationArtwork;          // Reuse a shuffled image for the final sleep frame.
   ChargingBookPreparation* preparation = nullptr;  // Borrowed only while goToSleep waits.
-  void drawIndexingLabel() const;
+  // `drawn`, when given, receives the label's box in physical pixels (empty when no label is due).
+  void drawIndexingLabel(GfxRenderer::Gray16Overlay* drawn = nullptr) const;
   void displayMonochromeSleepScreen() const;
   void copySleepGrayPlane() const;
   void renderDefaultSleepScreen() const;

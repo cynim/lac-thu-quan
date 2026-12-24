@@ -25,14 +25,23 @@ struct portMUX_TYPE {};
   }
 #endif
 
-enum class SleepTrigger : uint8_t { PowerButton, Timeout, CableBoot };
+// PreparationRestart: the reader went to sleep with books still to prepare and
+// restarted to prepare them from a clean heap; its sleep screen is already on
+// the panel.
+enum class SleepTrigger : uint8_t { PowerButton, Timeout, CableBoot, PreparationRestart };
 
 struct SleepRequest {
   SleepTrigger trigger = SleepTrigger::PowerButton;
   bool hasSavedPage = false;
+  bool sleptOnTimeout = false;  // PreparationRestart: how the reader went to sleep before it.
 
   bool isCableBoot() const { return trigger == SleepTrigger::CableBoot; }
-  bool allowsTimeoutQuickResume() const { return trigger == SleepTrigger::Timeout || hasSavedPage; }
+  bool isPreparationRestart() const { return trigger == SleepTrigger::PreparationRestart; }
+  // A start made only to prepare books: nobody put the reader to sleep in it.
+  bool startedOnlyToPrepare() const { return isCableBoot() || isPreparationRestart(); }
+  bool allowsTimeoutQuickResume() const {
+    return trigger == SleepTrigger::Timeout || hasSavedPage || sleptOnTimeout;
+  }
 };
 
 struct SleepSyncBook {

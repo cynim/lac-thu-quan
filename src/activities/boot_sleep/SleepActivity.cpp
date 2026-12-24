@@ -580,14 +580,22 @@ bool SleepActivity::needsPreparationSnapshot() const {
   return SETTINGS.usesQuickResumeSleep(fromTimeout) || SETTINGS.sleepScreen == CrossPointSettings::OVERLAY;
 }
 
-void SleepActivity::drawIndexingLabel() const {
+void SleepActivity::drawIndexingLabel(GfxRenderer::Gray16Overlay* drawn) const {
+  if (drawn) *drawn = {};
   if (!preparation) return;
+  // Pictures are drawn in panel pixels; the label is interface, so it takes
+  // the interface's size wherever it is drawn from.
+  const GfxRenderer::LogicalScope logical(renderer);
   const auto safe = UITheme::getInstance().getScreenSafeArea(renderer);
   const char* label = tr(STR_INDEXING);
   const int width = std::min(safe.width, renderer.getTextWidth(SMALL_FONT_ID, label) + 16);
   const int height = renderer.getLineHeight(SMALL_FONT_ID) + 8;
   const int x = safe.x + (safe.width - width) / 2;
   const int y = safe.y + safe.height - height;
+  if (drawn) {
+    *drawn = {x, y, width, height};
+    renderer.physicalRect(drawn->x, drawn->y, drawn->width, drawn->height);
+  }
   // Relative gray planes only lighten pixels in the monochrome base.
   // Mask out the underlying artwork so the label stays black on white.
   if (renderer.getRenderMode() != GfxRenderer::BW && !renderer.grayPlanesAreAbsolute()) {
@@ -740,7 +748,12 @@ bool SleepActivity::renderCustomSleepBmp(const std::string& path) const {
     if (original.parseHeaders() == BmpReaderError::Ok && original.getBpp() >= 8) {
       const auto gray = sleepBitmapPlacement(original);
       renderer.clearScreen();
-      if (renderer.displayGray16Bitmap(original, gray.x, gray.y, gray.width, gray.height, gray.cropX, gray.cropY)) {
+      // The 16-level frame is built from the picture, not from the frame
+      // buffer: the label is drawn there and handed over as an overlay.
+      GfxRenderer::Gray16Overlay label;
+      drawIndexingLabel(&label);
+      if (renderer.displayGray16Bitmap(original, gray.x, gray.y, gray.width, gray.height, gray.cropX, gray.cropY,
+                                       label.width > 0 ? &label : nullptr)) {
         file.close();
         return true;
       }
@@ -953,7 +966,10 @@ bool SleepActivity::renderBitmapSleepScreen(Bitmap& bitmap, [[maybe_unused]] con
   if (allowGray16 && SETTINGS.sleepScreenCoverFilter == CrossPointSettings::SLEEP_SCREEN_COVER_FILTER::NO_FILTER) {
     const auto gray = sleepBitmapPlacement(bitmap);
     renderer.clearScreen();
-    if (renderer.displayGray16Bitmap(bitmap, gray.x, gray.y, gray.width, gray.height, gray.cropX, gray.cropY)) {
+    GfxRenderer::Gray16Overlay label;
+    drawIndexingLabel(&label);
+    if (renderer.displayGray16Bitmap(bitmap, gray.x, gray.y, gray.width, gray.height, gray.cropX, gray.cropY,
+                                     label.width > 0 ? &label : nullptr)) {
       return true;
     }
   }

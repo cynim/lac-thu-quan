@@ -1212,7 +1212,12 @@ bool ActivityManager::goToSleep(SleepRequest request, ChargingBookPreparation* r
 #if FREEINK_DEVICE_PICCO
   constexpr bool preserveSleepFrame = false;
 #else
-  const bool preserveSleepFrame = request.isCableBoot();
+  // After a restart made to prepare books the sleep screen is drawn again, with
+  // its Indexing label, once there is work to do. A screen that keeps the page
+  // the reader was on cannot be drawn from a fresh start, and stays as it is.
+  const bool keepsReaderPage =
+      SETTINGS.usesQuickResumeSleep(request.allowsTimeoutQuickResume()) || SETTINGS.sleepScreen == CrossPointSettings::OVERLAY;
+  const bool preserveSleepFrame = request.isCableBoot() || (request.isPreparationRestart() && keepsReaderPage);
 #endif
   // Hold the visible page steady from the first sleep indication through reader saves.
   std::optional<RenderLock> lock(std::in_place);
@@ -1229,7 +1234,9 @@ bool ActivityManager::goToSleep(SleepRequest request, ChargingBookPreparation* r
     LOG_ERR("ACT", "Could not allocate sleep activity; saving outgoing activities before sleep");
     if (!preserveSleepFrame) GUI.drawPopup(renderer, tr(STR_ENTERING_SLEEP));
   } else if (!preserveSleepFrame) {
-    if (earlyMoon) {
+    if (request.isPreparationRestart()) {
+      sleepActivity->skipSleepPopup();  // The sleep screen is up; nothing is entering sleep now.
+    } else if (earlyMoon) {
       sleepActivity->onEnter();
     } else {
       sleepActivity->showSleepPopup();
@@ -1287,9 +1294,12 @@ bool ActivityManager::goToSleep(SleepRequest request, ChargingBookPreparation* r
     sleepScreen->setChargingPreparation(nullptr);
     sleepScreen->finishChargingScreen(preparation->showedIndicator());
   }
+  // After a preparation restart the screen is drawn again only to take the
+  // Indexing label off it.
+  const bool indicatorShown = preparation && preparation->showedIndicator();
   if (sleepScreen && !preserveSleepFrame && !earlyMoon && !renderBeforeExit &&
-      (!(requestedPreparation && requestedPreparation->pollWake()) ||
-       (preparation && preparation->showedIndicator()))) {
+      (!(requestedPreparation && requestedPreparation->pollWake()) || indicatorShown) &&
+      (!request.isPreparationRestart() || indicatorShown)) {
     sleepScreen->onEnter();
   }
   if (deliverAfterScreen) pluginJoinAttempted = pluginevents::deliverSleepEvents();

@@ -1434,13 +1434,13 @@ bool GfxRenderer::displayGrayFrame(const HalDisplay::RefreshMode refreshMode) co
 }
 
 bool GfxRenderer::displayGray16Bitmap(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight,
-                                      const float cropX, const float cropY) const {
+                                      const float cropX, const float cropY, const Gray16Overlay* overlay) const {
   if (uiScaleActive()) {
     const PhysicalScope off(*this);
     spRect(x, y, maxWidth, maxHeight);
     if (std::abs(maxWidth - bitmap.getWidth()) <= 1) maxWidth = bitmap.getWidth();
     if (std::abs(maxHeight - bitmap.getHeight()) <= 1) maxHeight = bitmap.getHeight();
-    return displayGray16Bitmap(bitmap, x, y, maxWidth, maxHeight, cropX, cropY);
+    return displayGray16Bitmap(bitmap, x, y, maxWidth, maxHeight, cropX, cropY, overlay);
   }
   if (!frameBuffer || !display.supportsGray16Image() || display.isInverted()) return false;
 
@@ -1521,6 +1521,21 @@ bool GfxRenderer::displayGray16Bitmap(const Bitmap& bitmap, int x, int y, int ma
       uint8_t& byte = image[py * stride + (px >> 1)];
       const int shift = (px & 1) ? 0 : 4;
       byte = static_cast<uint8_t>((byte & ~(0x0F << shift)) | (ink << shift));
+    }
+  }
+
+  // A piece of the 1-bit frame buffer over the picture: a label on a cover.
+  if (overlay) {
+    for (int oy = std::max(0, overlay->y); oy < std::min(screenHeight, overlay->y + overlay->height); ++oy) {
+      for (int ox = std::max(0, overlay->x); ox < std::min(screenWidth, overlay->x + overlay->width); ++ox) {
+        int px, py;
+        rotateCoordinates(orientation, ox, oy, &px, &py, panelWidth, panelHeight);
+        if (px < 0 || px >= panelWidth || py < 0 || py >= panelHeight) continue;
+        const bool white = frameBuffer[py * panelWidthBytes + (px >> 3)] & (0x80 >> (px & 7));
+        uint8_t& byte = image[py * stride + (px >> 1)];
+        const int shift = (px & 1) ? 0 : 4;
+        byte = static_cast<uint8_t>((byte & ~(0x0F << shift)) | ((white ? 0 : 15) << shift));
+      }
     }
   }
 

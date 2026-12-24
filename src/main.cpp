@@ -117,6 +117,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
 #include "activities/boot_sleep/ChargingBookPreparation.h"
+#include "util/ChargePreparationRestartToken.h"
 #include "activities/boot_sleep/ImageFolderIndex.h"
 #include "activities/home/BookActions.h"
 #include "activities/reader/KOReaderSyncActivity.h"
@@ -416,6 +417,7 @@ RTC_NOINIT_ATTR uint32_t silentReaderPageBuildBookHash;
 RTC_NOINIT_ATTR uint32_t silentReaderPageBuildPackedTarget;
 RTC_NOINIT_ATTR uint32_t silentReaderPageBuildFlags;
 RTC_NOINIT_ATTR UsbSleepWakeToken usbSleepWakeToken;
+RTC_NOINIT_ATTR ChargePreparationRestartToken chargePreparationRestartToken;
 #if FREEINK_DEVICE_PICCO
 static SlideSwitchToggle piccoSlideSwitch;
 #endif
@@ -1391,12 +1393,15 @@ void runSleepSync(const SleepSyncBook& book, [[maybe_unused]] bool preparingBook
     WiFi.disconnect(true);
     WiFi.mode(WIFI_OFF);
   }
+  LOG_INF("SLP", "Sync on Sleep ended: internal free=%u max=%u", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
 }
 }  // namespace
 #endif
 
 static void sleepWithChargingPreparation(SleepRequest request) {
-  const bool cableBoot = request.isCableBoot();
+  // True for both starts made only to prepare books: nobody put the reader to
+  // sleep in them, so nothing of a sleep's own bookkeeping is repeated.
+  const bool cableBoot = request.startedOnlyToPrepare();
   HalPowerManager::Lock powerLock;  // Ensure we are at normal CPU frequency for sleep preparation
   HapticFeedback::stop();           // a pulse still playing must not outlast the power cut
   if (!cableBoot) APP_STATE.lastSleepFromReader = activityManager.isReaderActivity();
@@ -1427,6 +1432,13 @@ static void sleepWithChargingPreparation(SleepRequest request) {
   }
 #endif
   ChargingBookPreparation preparation;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // Sync on Sleep leaves this board's internal heap too broken up for chapter
+  // work: about 95 KB free in blocks of 30 KB at most, where preparing asks for
+  // a block of 48 KB, as laying out a picture does. Only a restart puts the
+  // heap back, so the scan is left to one (see the end of this function).
+  if (!cableBoot) preparation.deferOnLowMemory();
+#endif
   [[maybe_unused]] const bool monochromeSleepFrame =
       activityManager.goToSleep(request, prepare ? &preparation : nullptr, sleepSync, beforePreparation);
   trustedtime::note();
@@ -1523,6 +1535,16 @@ static void sleepWithChargingPreparation(SleepRequest request) {
     ESP.restart();
     return;
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS && !defined(SIMULATOR)
+  // Everything a sleep saves is saved and the sleep screen is up. Start again
+  // with a clean heap, prepare the books, and sleep from there.
+  if (prepare && preparation.deferred() && ChargingBookPreparation::hasExternalPower()) {
+    LOG_INF("SLP", "Restarting to prepare books");
+    chargePreparationRestartToken.arm(request.trigger == SleepTrigger::Timeout);
+    ESP.restart();
+    return;
+  }
+#endif
   powerManager.startDeepSleep(gpio);
 }
 
@@ -1659,6 +1681,9 @@ void setup() {
   }
   const esp_sleep_wakeup_cause_t rawWakeupCause = esp_sleep_get_wakeup_cause();
   const bool usbSleepWake = usbSleepWakeToken.consume(rawResetReason == ESP_RST_SW);
+  bool preparationRestartFromTimeout = false;
+  const bool preparationRestart =
+      chargePreparationRestartToken.consume(rawResetReason == ESP_RST_SW, preparationRestartFromTimeout);
   if (libraryScanSleepToken.consume(rawResetReason == ESP_RST_DEEPSLEEP)) library::restoreLibraryIndexAfterSleep();
 
 #ifdef ENABLE_SERIAL_LOG
@@ -1834,7 +1859,23 @@ void setup() {
     mappedInputManager.suppressNextPowerRelease();
     mappedInputManager.suppressNextPowerConfirmRelease();
   }
-  switch (wakeupReason) {
+  if (preparationRestart) {
+    // The reader is asleep as far as its owner knows: prepare the books and
+    // sleep, or sleep at once when there is nothing to prepare after all.
+#ifndef SIMULATOR
+    if (deviceSupportsChargePreparation() && Storage.begin()) {
+      cablePreparation = APP_STATE.loadFromFile() && !APP_STATE.chargePreparationFolder.empty();
+      if (!cablePreparation && !Storage.shutdown()) LOG_ERR("BOOT", "Preparation restart: storage shutdown failed");
+    }
+#endif
+    if (!cablePreparation) {
+      LOG_INF("BOOT", "Preparation restart: nothing to prepare, returning to sleep");
+      powerManager.startDeepSleep(gpio);
+      return;
+    }
+    LOG_INF("BOOT", "Preparation restart: preparing books");
+  } else
+    switch (wakeupReason) {
     case HalGPIO::WakeupReason::PowerButton:
       break;
     case HalGPIO::WakeupReason::AfterUSBPower:
@@ -2009,7 +2050,8 @@ void setup() {
   Frontlight.begin(SETTINGS.frontlightBrightness, SETTINGS.frontlightWarmth, restoreLightOn && !cablePreparation);
   if (cablePreparation) {
     setupDisplayAndFonts(true, true, true);
-    SleepRequest request{.trigger = SleepTrigger::CableBoot};
+    SleepRequest request{.trigger = preparationRestart ? SleepTrigger::PreparationRestart : SleepTrigger::CableBoot};
+    request.sleptOnTimeout = preparationRestartFromTimeout;
 #if FREEINK_DEVICE_PICCO
     request.hasSavedPage = Storage.exists(SLEEP_FRAME_FILE) && loadSleepFrameBuffer(/*consume=*/false);
 #endif
