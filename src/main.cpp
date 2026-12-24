@@ -80,6 +80,7 @@ enum : int {
 inline esp_reset_reason_t esp_reset_reason() { return ESP_RST_UNKNOWN; }
 inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_WAKEUP_UNDEFINED; }
 #else
+#include <esp_heap_caps.h>
 #include <esp_sleep.h>
 #include <esp_system.h>
 #endif
@@ -1632,6 +1633,14 @@ void setup() {
   SimulatorLifecycle::restoreSilentRebootToken(silentRebootMagic, silentRebootTarget, silentRebootPayload);
 #endif
   BoardConfig::holdPowerRails();
+#ifdef CROSSINK_PSRAM_MALLOC_THRESHOLD
+  // Plain allocations of this size and above go to PSRAM first, as on the
+  // boards that set CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL for the framework. A
+  // board built on the prebuilt framework keeps that at 4096, which leaves
+  // too little internal RAM for a TLS download next to Wi-Fi and the panel
+  // driver: mbedTLS and the AES driver take theirs from internal RAM only.
+  heap_caps_malloc_extmem_enable(CROSSINK_PSRAM_MALLOC_THRESHOLD);
+#endif
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
   // A deep-sleep wake is the power-off fallback (the Plus's only deep sleep),
   // woken by the expander's INT, which any key or the accelerometer can pull.
