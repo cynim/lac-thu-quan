@@ -2,7 +2,7 @@
 
 ### Changed
 
-- Metalio E-Ink 4 Plus: based on CrossInk 2.1.0 (see below for what that brings) and on the FreeInk SDK's main branch, which holds the Plus work that has reached it: steadier touch and bezel keys, haptic pulses that cannot add up, and the frontlight stopped at a tenth of full duty, the limit of the vendor's firmware, because full duty grays the edges of the screen on some readers. `Brightness` at its highest is therefore dimmer than in eink4plus.22.
+- Metalio E-Ink 4 Plus: based on CrossInk 2.1.0 (see below for what that brings) and on the FreeInk SDK's main branch, which holds the Plus work that has reached it: steadier touch and bezel keys, haptic pulses that cannot add up, and the frontlight stopped at a tenth of full duty, the limit of the vendor's firmware, because full duty grays the edges of the screen on some readers. This build sets the limit half as high again, at 15% of full duty (`FREEINK_METALIOPLUS_FRONTLIGHT_CEILING_PERCENT` in `platformio.ini`); `Brightness` at its highest is still dimmer than in eink4plus.22, which used all of it.
 - Metalio E-Ink 4 Plus: **a reader that runs eink4plus.22 or older has to be written once over USB with the full image.** CrossInk 2.1.0 no longer fits the 6.4 MB firmware slot on this board, so this build has a partition table with slots of 7.7 MB, the one CrossPoint Reader uses for the board. `Check for Updates` and the SD card update of an older build refuse the file and change nothing. Downloaded interface languages and hyphenation packs then live in a file on the SD card; hyphenation packs have to be downloaded again. See `docs/metalio-eink4-plus.md`, "Flashing".
 - Bulgarian shows the texts this fork adds in English: CrossInk 2.1.0's Bulgarian fills a language pack to within 90 bytes of what a reader accepts.
 
@@ -20,6 +20,7 @@
 
 ### Fixed
 
+- Footnote marks and other superscripts and subscripts are larger on readers with scalable fonts: five eighths the size of the text around them, where they were half, and smaller still (40% and less) in books that also give the raised link a smaller `font-size`, which made them close to unreadable ([#4](https://github.com/glaucon1984/crossink-xray/issues/4), [#5](https://github.com/glaucon1984/crossink-xray/issues/5)). A book opened before the update shows it after `Delete Book Cache`.
 - Metalio E-Ink 4 Plus: a short press of the power button set to `Next Page` no longer leaves faint traces of another page on the one it turns to.
 
 ## [v2.1.0] - 2026-12-22
