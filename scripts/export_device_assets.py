@@ -8,8 +8,10 @@ with. This writes the same tree to a folder instead, so it can be served from
 anywhere that serves static files over HTTPS, such as a branch of the fork's
 repository:
 
-    catalogs/<channel>/hyphenation.json
-    catalogs/<channel>/hyphenation/fi.json
+    catalogs/<channel>/hyphenation.json            readers up to CrossInk 2.0.0
+    catalogs/<channel>/hyphenation/fi.json         readers up to CrossInk 2.0.0
+    catalogs/<channel>/hyphenation-v2.json         readers from CrossInk 2.1.0 on
+    catalogs/<channel>/hyphenation-supplement.json readers from CrossInk 2.1.0 on
     catalogs/<channel>/translation/<english source sha256>/<keyset sha256>.json
     snapshots/<revision>/...          packs, license notices and their sources
 
@@ -50,8 +52,10 @@ def main():
 
     # release_tag only switches the builders' provenance text to "release-build".
     publisher.args = SimpleNamespace(channel=args.channel, release_tag=args.version, prepare_release=None)
+    # The same bundles, in the same order, as publish_language_assets.main().
     bundles = [publisher.build_languages(args.version, args.source_commit), publisher.build_hyphenation(),
-               publisher.build_finnish_hyphenation()]
+               publisher.build_hyphenation(extended=True), publisher.build_supplemental_hyphenation(),
+               publisher.build_supplemental_hyphenation(finnish_only=True)]
 
     files = {}
     for catalog, payloads in bundles:
@@ -59,9 +63,18 @@ def main():
         key = publisher.catalog_key(catalog)
         existing = args.output / key
         if existing.exists():
+            if catalog['kind'] == 'hyphenation' and catalog['schema'] == 1:
+                # As publish_language_assets does: the catalogs of released
+                # firmware stay as they were published.
+                print(f'{key}: kept as it is, for released firmware')
+                continue
             # Lets a reader tell an older pack of ours from a file of its owner's.
             publisher.previous_entries(catalog, json.loads(existing.read_text(encoding='utf-8')))
         data = publisher.encode(catalog)
+        # The limits publish_language_assets.main() holds a catalog to.
+        most = {1: 9, 2: 10, 3: 18}[catalog['schema']] if catalog['kind'] == 'hyphenation' else 48
+        if not 0 < len(catalog['entries']) <= most:
+            raise RuntimeError(f"{key} has {len(catalog['entries'])} entries; the reader accepts {most}")
         if len(data) > MAX_CATALOG_BYTES:
             raise RuntimeError(f'{key} is {len(data)} bytes; the reader accepts {MAX_CATALOG_BYTES}')
         files.update(payloads)
