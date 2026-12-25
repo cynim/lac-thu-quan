@@ -1795,9 +1795,17 @@ int Section::getTocIndexForPage(const int page) const {
     count = 0;
   };
   const int first = std::max(0, selected);
+  // Entries of one chapter sit together, bar the odd one out of place. Reading
+  // on to the end of the contents takes seconds in a book of 7,000 chapters.
+  constexpr int MAX_OTHER_CHAPTERS = 64;
+  int otherChapters = 0;
   for (int i = first; i < epub->getTocItemsCount(); ++i) {
     const auto item = epub->getTocItem(i);
-    if (item.spineIndex != spineIndex) continue;
+    if (item.spineIndex != spineIndex) {
+      if (++otherChapters == MAX_OTHER_CHAPTERS) break;
+      continue;
+    }
+    otherChapters = 0;
     if (item.anchor.empty()) {
       if (page >= 0 && latestPage <= 0) {
         selected = i;

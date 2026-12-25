@@ -98,6 +98,19 @@ class BookMetadataCache {
   bool buildIoFailure = false;
 
   static constexpr uint16_t LARGE_SPINE_THRESHOLD = 300;
+  // Past this many chapters the index above would not fit a reader without
+  // PSRAM. Contents entries are then matched against the spine in file order,
+  // and what is left over in batches once the contents are written.
+  static constexpr uint16_t MAX_INDEXED_SPINE = 2048;
+  static constexpr int16_t UNRESOLVED_SPINE_INDEX = -2;
+  bool matchTocInOrder = false;
+  std::optional<serialization::BufferedFileReader> tocSpineIn;
+  size_t tocSpineOffset = 0;  // the spine entry after the last one matched
+  int tocSpineNext = 0;
+  uint64_t lastTocHrefHash = 0;
+  uint32_t unresolvedTocCount = 0;
+  int16_t matchTocHrefInOrder(const std::string& href);
+  bool resolveTocEntries();
 
   // FNV-1a 64-bit hash function
   static uint64_t fnvHash64(const std::string& s) {

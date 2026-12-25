@@ -20,6 +20,7 @@ constexpr uint8_t BOOK_CACHE_VERSION = 10;         // v10: namespace-aware OPF p
 constexpr char bookBinFile[] = "/book.bin";
 constexpr char tmpSpineBinFile[] = "/spine.bin.tmp";
 constexpr char tmpTocBinFile[] = "/toc.bin.tmp";
+constexpr char tmpResolvedTocFile[] = "/toc2.bin.tmp";
 constexpr size_t METADATA_ARENA_SLAB_BYTES = 4096;
 // Reuse at most 32 KiB of arena-backed targets instead of one per chapter.
 // This transient buffer is too large for the stack and is released after indexing.
@@ -208,7 +209,15 @@ bool BookMetadataCache::beginTocPass() {
     return false;
   }
 
-  if (spineCount >= LARGE_SPINE_THRESHOLD) {
+  matchTocInOrder = spineCount > MAX_INDEXED_SPINE;
+  if (matchTocInOrder) {
+    useSpineHrefIndex = false;
+    tocSpineOffset = 0;
+    tocSpineNext = 0;
+    lastTocHrefHash = 0;
+    unresolvedTocCount = 0;
+    tocSpineIn.emplace(spineFile, 1024);
+  } else if (spineCount >= LARGE_SPINE_THRESHOLD) {
     spineHrefIndex.resetStorage();
     spineHrefIndexArena.release();
     if (!spineHrefIndexArena.init(METADATA_ARENA_SLAB_BYTES) || !spineHrefIndex.resize(spineCount)) {
@@ -268,6 +277,7 @@ bool BookMetadataCache::beginTocPass() {
 
 bool BookMetadataCache::endTocPass() {
   tocSpineMemo.clear();
+  tocSpineIn.reset();
   const bool flushed = !passOut || passOut->flush();
   passOut.reset();
   if (!flushed) {
@@ -283,8 +293,133 @@ bool BookMetadataCache::endTocPass() {
 
   if (!flushed || !closed || !spineClosed) {
     buildIoFailure = true;
+    return false;
   }
-  return flushed && closed && spineClosed;
+  return !matchTocInOrder || unresolvedTocCount == 0 || resolveTocEntries();
+}
+
+int16_t BookMetadataCache::matchTocHrefInOrder(const std::string& href) {
+  const uint64_t hash = fnvHash64(href);
+  // Several contents entries can point into one chapter.
+  if (tocSpineNext > 0 && hash == lastTocHrefHash) return static_cast<int16_t>(tocSpineNext - 1);
+
+  constexpr int LOOK_AHEAD_ENTRIES = 8;
+  const size_t spineFileSize = spineFile.size();
+  if (!tocSpineIn || !tocSpineIn->seek(tocSpineOffset)) {
+    buildIoFailure = true;
+    return -1;
+  }
+  SpineEntry entry;
+  for (int i = tocSpineNext; i < spineCount && i < tocSpineNext + LOOK_AHEAD_ENTRIES; ++i) {
+    if (!readSpineEntryChecked(*tocSpineIn, entry, spineFileSize)) {
+      buildIoFailure = true;
+      return -1;
+    }
+    if (entry.href == href) {
+      tocSpineOffset = tocSpineIn->position();
+      tocSpineNext = i + 1;
+      lastTocHrefHash = hash;
+      return static_cast<int16_t>(i);
+    }
+  }
+  ++unresolvedTocCount;
+  return UNRESOLVED_SPINE_INDEX;
+}
+
+// Copies the contents file with the entries that matchTocHrefInOrder() left
+// open filled in: a batch of them at a time, each with one pass over the spine.
+bool BookMetadataCache::resolveTocEntries() {
+  struct OpenEntry {
+    uint64_t hash;
+    uint16_t len;
+    uint16_t order;
+    int16_t spineIndex;
+  };
+  constexpr size_t MIN_BATCH = 128;
+  size_t capacity = 1024;
+  std::unique_ptr<OpenEntry[]> batch;
+  for (; capacity >= MIN_BATCH; capacity /= 2) {
+    batch = makeUniqueNoThrow<OpenEntry[]>(capacity);
+    if (batch) break;
+  }
+  if (!batch) {
+    LOG_ERR("BMC", "No memory for a batch of contents entries");
+    lowMemoryFailure = true;
+    return false;
+  }
+
+  const std::string tocPath = cachePath + tmpTocBinFile;
+  const std::string resolvedPath = cachePath + tmpResolvedTocFile;
+  HalFile spine, toc, resolved;
+  if (!Storage.openFileForRead("BMC", cachePath + tmpSpineBinFile, spine) ||
+      !Storage.openFileForRead("BMC", tocPath, toc) || !Storage.openFileForWrite("BMC", resolvedPath, resolved)) {
+    buildIoFailure = true;
+    return false;
+  }
+
+  const auto byHref = [](const OpenEntry& a, const OpenEntry& b) {
+    return a.hash < b.hash || (a.hash == b.hash && a.len < b.len);
+  };
+  const auto copyResolved = [&]() {
+    serialization::BufferedFileReader spineIn(spine, BUILD_IO_BUFFER_SIZE);
+    serialization::BufferedFileReader tocIn(toc, BUILD_IO_BUFFER_SIZE);
+    serialization::BufferedFileWriter out(resolved, BUILD_IO_BUFFER_SIZE);
+    const size_t spineSize = spine.size();
+    const size_t tocSize = toc.size();
+    TocEntry entry;
+    for (int first = 0; first < tocCount;) {
+      const size_t batchStart = tocIn.position();
+      size_t count = 0;
+      int next = first;
+      for (; next < tocCount && count < capacity; ++next) {
+        if (!readTocEntryChecked(tocIn, entry, tocSize)) return false;
+        if (entry.spineIndex != UNRESOLVED_SPINE_INDEX) continue;
+        batch[count] = {fnvHash64(entry.href), static_cast<uint16_t>(entry.href.size()), static_cast<uint16_t>(count),
+                        -1};
+        ++count;
+      }
+
+      std::sort(batch.get(), batch.get() + count, byHref);
+      size_t missing = count;
+      SpineEntry spineEntry;
+      if (!spineIn.seek(0)) return false;
+      for (int i = 0; i < spineCount && missing > 0; ++i) {
+        if (!readSpineEntryChecked(spineIn, spineEntry, spineSize)) return false;
+        const OpenEntry key{fnvHash64(spineEntry.href), static_cast<uint16_t>(spineEntry.href.size()), 0, 0};
+        for (auto* it = std::lower_bound(batch.get(), batch.get() + count, key, byHref);
+             it != batch.get() + count && it->hash == key.hash && it->len == key.len; ++it) {
+          if (it->spineIndex >= 0) continue;
+          it->spineIndex = static_cast<int16_t>(i);
+          --missing;
+        }
+      }
+      std::sort(batch.get(), batch.get() + count,
+                [](const OpenEntry& a, const OpenEntry& b) { return a.order < b.order; });
+
+      if (!tocIn.seek(batchStart)) return false;
+      size_t used = 0;
+      for (; first < next; ++first) {
+        if (!readTocEntryChecked(tocIn, entry, tocSize)) return false;
+        if (entry.spineIndex == UNRESOLVED_SPINE_INDEX) entry.spineIndex = batch[used++].spineIndex;
+        writeTocEntryTo(out, entry);
+      }
+      LOG_DBG("BMC", "Matched %u of %u contents entries in one pass", static_cast<unsigned>(count - missing),
+              static_cast<unsigned>(count));
+    }
+    return out.flush();
+  };
+
+  const bool copied = copyResolved();
+  spine.close();
+  toc.close();
+  if (!resolved.close() || !copied || !Storage.remove(tocPath.c_str()) ||
+      !Storage.rename(resolvedPath.c_str(), tocPath.c_str())) {
+    LOG_ERR("BMC", "Failed matching contents entries");
+    Storage.remove(resolvedPath.c_str());
+    buildIoFailure = true;
+    return false;
+  }
+  return true;
 }
 
 bool BookMetadataCache::endWrite() {
@@ -750,7 +885,9 @@ void BookMetadataCache::createTocEntry(const std::string& title, const std::stri
 
   int16_t spineIndex = -1;
 
-  if (useSpineHrefIndex) {
+  if (matchTocInOrder) {
+    spineIndex = matchTocHrefInOrder(href);
+  } else if (useSpineHrefIndex) {
     uint64_t targetHash = fnvHash64(href);
     uint16_t targetLen = static_cast<uint16_t>(href.size());
 

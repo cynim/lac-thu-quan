@@ -163,7 +163,112 @@ bool ContentOpfParser::closeItemStore() {
   return flushed && closed;
 }
 
+void ContentOpfParser::failSpine(const bool lowMemory) {
+  parseFailed = true;
+  if (lowMemory) lowMemoryFailure = true;
+  if (parser) XML_StopParser(parser, XML_FALSE);
+}
+
+bool ContentOpfParser::addUnindexedSpineItem(const std::string& idref) {
+  if (!itemIn) return false;
+  const uint64_t hash = fnvHash(idref);
+  const auto length = static_cast<uint16_t>(idref.size());
+
+  // Chapters are nearly always listed in the same order twice, give or take a
+  // stylesheet or picture between them: look at the next few rows first.
+  if (pendingCount == 0) {
+    constexpr int LOOK_AHEAD_ROWS = 8;
+    if (!itemIn->seek(nextItemOffset)) return false;
+    for (int row = 0; row < LOOK_AHEAD_ROWS && itemIn->position() < itemStoreSize; ++row) {
+      uint64_t rowHash = 0;
+      uint16_t rowLength = 0;
+      std::string id, href;
+      if (!readItemPod(*itemIn, rowHash) || !readItemPod(*itemIn, rowLength) ||
+          !readItemString(*itemIn, itemStoreSize, id) || !readItemString(*itemIn, itemStoreSize, href)) {
+        return false;
+      }
+      if (rowHash == hash && id == idref) {
+        nextItemOffset = itemIn->position();
+        cache->createSpineEntry(href);
+        return true;
+      }
+    }
+  }
+
+  if (!pendingIdrefs) {
+    for (pendingCapacity = MAX_PENDING_IDREFS; pendingCapacity >= MIN_PENDING_IDREFS; pendingCapacity /= 2) {
+      pendingIdrefs = makeUniqueNoThrow<PendingIdref[]>(pendingCapacity);
+      if (pendingIdrefs) break;
+    }
+    if (!pendingIdrefs) {
+      LOG_ERR("COF", "No memory for a batch of spine items");
+      lowMemoryFailure = true;
+      return false;
+    }
+  }
+  pendingIdrefs[pendingCount] = {hash, NO_ITEM_OFFSET, length, static_cast<uint16_t>(pendingCount)};
+  ++pendingCount;
+  return pendingCount < pendingCapacity || resolvePendingIdrefs();
+}
+
+bool ContentOpfParser::resolvePendingIdrefs() {
+  if (pendingCount == 0) return true;
+  if (!itemIn || !itemIn->seek(0)) return false;
+  auto* const begin = pendingIdrefs.get();
+  auto* const end = begin + pendingCount;
+  const auto byId = [](const PendingIdref& a, const PendingIdref& b) {
+    return a.idHash < b.idHash || (a.idHash == b.idHash && a.idLen < b.idLen);
+  };
+  std::sort(begin, end, byId);
+
+  size_t missing = pendingCount;
+  while (missing > 0 && itemIn->position() < itemStoreSize) {
+    uint64_t rowHash = 0;
+    uint16_t rowLength = 0;
+    uint32_t idBytes = 0;
+    if (!readItemPod(*itemIn, rowHash) || !readItemPod(*itemIn, rowLength) || !readItemPod(*itemIn, idBytes)) {
+      return false;
+    }
+    const uint64_t hrefOffset = static_cast<uint64_t>(itemIn->position()) + idBytes;
+    if (hrefOffset > itemStoreSize || !itemIn->seek(static_cast<size_t>(hrefOffset))) return false;
+    // 64 hash bits and the length identify an ID, as they do for contents entries.
+    const PendingIdref row{rowHash, 0, rowLength, 0};
+    for (auto* it = std::lower_bound(begin, end, row, byId);
+         it != end && it->idHash == rowHash && it->idLen == rowLength; ++it) {
+      if (it->hrefOffset != NO_ITEM_OFFSET) continue;
+      it->hrefOffset = static_cast<uint32_t>(hrefOffset);
+      --missing;
+    }
+    uint32_t hrefBytes = 0;
+    if (!readItemPod(*itemIn, hrefBytes)) return false;
+    const uint64_t next = static_cast<uint64_t>(itemIn->position()) + hrefBytes;
+    if (next > itemStoreSize || !itemIn->seek(static_cast<size_t>(next))) return false;
+  }
+
+  std::sort(begin, end, [](const PendingIdref& a, const PendingIdref& b) { return a.order < b.order; });
+  std::string href;
+  for (auto* it = begin; it != end; ++it) {
+    if (it->hrefOffset == NO_ITEM_OFFSET) continue;
+    if (!itemIn->seek(it->hrefOffset) || !readItemString(*itemIn, itemStoreSize, href)) return false;
+    nextItemOffset = itemIn->position();
+    cache->createSpineEntry(href);
+  }
+  LOG_DBG("COF", "Looked up %u spine items in one pass (%u unknown)", static_cast<unsigned>(pendingCount),
+          static_cast<unsigned>(missing));
+  pendingCount = 0;
+  return true;
+}
+
 bool ContentOpfParser::appendItemIndexEntry(const ItemIndexEntry& entry) {
+  if (itemIndexDropped) return true;
+  if (itemIndexCount == MAX_INDEXED_ITEMS) {
+    itemIndexArena.release();
+    itemIndexHead = itemIndexTail = nullptr;
+    itemIndexChunkCount = itemIndexCount = 0;
+    itemIndexDropped = true;
+    LOG_DBG("COF", "Large manifest: spine items are looked up in batches");
+    return true;
+  }
   if (!itemIndexTail || itemIndexTail->count == ITEM_INDEX_CHUNK_CAPACITY) {
     auto* const chunk = arenaNew<ItemIndexChunk>(itemIndexArena);
     if (!chunk) {
@@ -618,7 +723,13 @@ void XMLCALL ContentOpfParser::startElement(void* userData, const XML_Char* name
         if (strcmp(atts[i], "idref") == 0) {
           const std::string idref = atts[i + 1];
           std::string href;
-          if (self->findItemHref(idref, href)) {
+          if (self->itemIndexDropped) {
+            if (!self->addUnindexedSpineItem(idref)) {
+              LOG_ERR("COF", "Spine item lookup failed");
+              self->failSpine(false);
+              return;
+            }
+          } else if (self->findItemHref(idref, href)) {
             self->cache->createSpineEntry(href);
           }
         }
@@ -710,6 +821,11 @@ void XMLCALL ContentOpfParser::endElement(void* userData, const XML_Char* name) 
 
   if (self->state == IN_SPINE && isOpfElement(name, "spine")) {
     self->state = IN_PACKAGE;
+    if (self->itemIndexDropped && !self->resolvePendingIdrefs()) {
+      LOG_ERR("COF", "Spine item lookup failed");
+      self->failSpine(false);
+    }
+    self->pendingIdrefs.reset();
     self->closeItemStore();
     return;
   }

@@ -103,6 +103,28 @@ class ContentOpfParser final : public Print {
   size_t itemIndexCount = 0;
   size_t itemIndexChunkCount = 0;
 
+  // A book of thousands of chapters has a manifest index larger than the free
+  // memory of a reader without PSRAM. Past this many items the index is dropped
+  // and idrefs are looked up in batches, each with one pass over the item store.
+  static constexpr size_t MAX_INDEXED_ITEMS = 2048;
+  static constexpr size_t MAX_PENDING_IDREFS = 1024;
+  static constexpr size_t MIN_PENDING_IDREFS = 128;
+  static constexpr uint32_t NO_ITEM_OFFSET = UINT32_MAX;
+  struct PendingIdref {
+    uint64_t idHash;
+    uint32_t hrefOffset;
+    uint16_t idLen;
+    uint16_t order;
+  };
+  bool itemIndexDropped = false;
+  size_t nextItemOffset = 0;  // the row after the last one a spine entry used
+  std::unique_ptr<PendingIdref[]> pendingIdrefs;
+  size_t pendingCapacity = 0;
+  size_t pendingCount = 0;
+  bool addUnindexedSpineItem(const std::string& idref);
+  bool resolvePendingIdrefs();
+  void failSpine(bool lowMemory);
+
   bool appendItemIndexEntry(const ItemIndexEntry& entry);
   void sortItemIndexChunks();
   bool findItemHref(const std::string& idref, std::string& href);
