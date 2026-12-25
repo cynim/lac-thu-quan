@@ -15,9 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { environment: default, name: x3-x4 }
-          - { environment: x4-pro, name: x4-pro }
-          - { environment: metalio_eink4_plus, name: metalio-4-plus }
+          - { environment: default, name: x3-x4, core: 6.1.19 }
+          - { environment: x4-pro, name: x4-pro, core: 6.1.19 }
+          - { environment: metalio_eink4_plus, name: metalio-4-plus, core: 6.2.2 }
     steps:
       - uses: actions/checkout@v6
         with:
@@ -26,6 +26,7 @@ jobs:
         with:
           cache-scope: ${{ matrix.environment }}
           cache-packages: 'false'
+          core-version: ${{ matrix.core }}
       - name: Set version
         run: printf '[crossink]\nversion = 2.1.0-ltq.2\n' > platformio.local.ini
       - name: Build
