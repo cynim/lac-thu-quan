@@ -1,0 +1,43 @@
+name: Lac Thu Quan - build firmware
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ca-nhan-hoa]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { environment: default, name: x3-x4 }
+          - { environment: x4-pro, name: x4-pro }
+          - { environment: metalio_eink4_plus, name: metalio-4-plus }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-platformio
+        with:
+          cache-scope: ${{ matrix.environment }}
+          cache-packages: 'false'
+      - name: Set version
+        run: printf '[crossink]\nversion = 2.1.0-ltq.1\n' > platformio.local.ini
+      - name: Build
+        run: pio run -j1 -e ${{ matrix.environment }}
+      - name: Collect files
+        run: |
+          mkdir -p out
+          cd ".pio/build/${{ matrix.environment }}"
+          cp ./*.bin "$GITHUB_WORKSPACE/out/"
+          cd "$GITHUB_WORKSPACE/out" && ls -l && sha256sum ./*.bin > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lac-thu-quan-${{ matrix.name }}
+          path: out
+          if-no-files-found: error

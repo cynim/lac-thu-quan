@@ -11,7 +11,10 @@
 class HalFile {
  public:
   explicit operator bool() const { return open_; }
-  void close() { open_ = false; }
+  bool close() {
+    open_ = false;
+    return true;
+  }
   bool seek(size_t position) {
     position_ = position;
     return true;

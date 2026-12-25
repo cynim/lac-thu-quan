@@ -34,17 +34,30 @@ class BufferedFileWriter {
   void write(const void* src, const size_t len) {
     pos += len;
     const auto* p = static_cast<const uint8_t*>(src);
-    if (fill + len > cap) {
-      flushBuffer();
-    }
-    if (len >= cap) {  // also the cap == 0 passthrough
+    if (cap == 0) {  // passthrough
       okFlag &= file.write(p, len) == len;
       return;
     }
     // Typed local: cppcheck misreads unique_ptr<uint8_t[]>::get() arithmetic as void*.
     uint8_t* const data = buf.get();
-    memcpy(data + fill, p, len);
-    fill += len;
+    size_t left = len;
+    while (left > 0) {
+      // Always hand over whole buffers: from a sector-aligned start every
+      // transfer then stays aligned and skips SdFat's read-modify-write.
+      if (fill == 0 && left >= cap) {
+        const size_t direct = left - left % cap;
+        okFlag &= file.write(p, direct) == direct;
+        p += direct;
+        left -= direct;
+        continue;
+      }
+      const size_t chunk = std::min(left, cap - fill);
+      memcpy(data + fill, p, chunk);
+      fill += chunk;
+      p += chunk;
+      left -= chunk;
+      if (fill == cap) flushBuffer();
+    }
   }
 
   // Logical write position (bytes written since the file was opened).
@@ -91,7 +104,9 @@ class BufferedFileReader {
       if (off == fill) {
         bufStart += fill;
         off = 0;
-        const int n = file.read(buf.get(), cap);
+        // End on a sector boundary so the following reads are whole sectors.
+        const size_t skew = cap > 512 ? bufStart % 512 : 0;
+        const int n = file.read(buf.get(), cap - skew);
         fill = n < 0 ? 0 : static_cast<size_t>(n);
         if (fill == 0) break;  // EOF or error
       }

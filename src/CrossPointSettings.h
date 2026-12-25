@@ -615,7 +615,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t readerFrontButtonLeft = FRONT_HW_LEFT;
   uint8_t readerFrontButtonRight = FRONT_HW_RIGHT;
   // Reader font settings
-  uint8_t fontFamily = LEXENDDECA;
+  uint8_t fontFamily = BITTER;  // Personal build: a serif face for long reading.
   // The physical reader size selected by the user. Built-in and SD-card font
   // families resolve this to their closest available file.
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
@@ -684,7 +684,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t hapticIntensity = HAPTIC_HIGH;
 #endif
   // UI Theme
-  uint8_t uiTheme = LYRA;
+  uint8_t uiTheme = LYRA_3_COVERS;  // Personal build: three recent covers on Home.
   uint8_t swapLibraryFileBrowser = 0;
   bool supportsLibraryFileBrowserSwap() const { return uiTheme == MINIMAL || uiTheme == DASHBOARD; }
   bool isLibraryFileBrowserSwapped() const { return supportsLibraryFileBrowserSwap() && swapLibraryFileBrowser; }

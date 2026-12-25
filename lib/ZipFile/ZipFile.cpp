@@ -45,7 +45,9 @@ class ScopedOpenClose final {
 
 constexpr uint32_t ZIP_CENTRAL_DIR_SIGNATURE = 0x02014b50;
 constexpr size_t ZIP_CENTRAL_DIR_HEADER_SIZE = 46;
-constexpr size_t ZIP_CENTRAL_DIR_CHUNK_SIZE = 1024;
+constexpr size_t ZIP_CENTRAL_DIR_CHUNK_SIZE = 4096;
+constexpr size_t ZIP_CENTRAL_DIR_SMALL_CHUNK_SIZE = 1024;  // when the heap has no 4 KiB block
+constexpr uint32_t SD_SECTOR_SIZE = 512;
 constexpr uint16_t ZIP_MAX_STORED_NAME_LEN = 255;  // callers pass a 256-byte name buffer
 
 struct CentralDirEntry {
@@ -62,13 +64,19 @@ struct CentralDirEntry {
 // Sequential reader for the ZIP central directory. The previous loops made
 // ~13 locked SD calls per entry (nine 2-4 byte reads plus seeks); every chapter,
 // image and stylesheet lookup scans this directory from the start, so large
-// EPUBs paid that thousands of times per lookup. This reads 1 KiB chunks and
+// EPUBs paid that thousands of times per lookup. This reads 4 KiB chunks that
+// end on a sector boundary, so whole sectors go to RAM in one SD transfer
+// instead of one at a time through SdFat's sector cache, and
 // parses entries from RAM; if the buffer cannot be allocated it falls back to
 // one header read, one name read and one seek per entry.
 class CentralDirCursor final {
  public:
   CentralDirCursor(HalFile& file, const uint32_t offset)
-      : file(file), buf(makeUniqueNoThrow<uint8_t[]>(ZIP_CENTRAL_DIR_CHUNK_SIZE)) {
+      : file(file), buf(makeUniqueNoThrow<uint8_t[]>(ZIP_CENTRAL_DIR_CHUNK_SIZE)), cap(ZIP_CENTRAL_DIR_CHUNK_SIZE) {
+    if (!buf) {
+      buf = makeUniqueNoThrow<uint8_t[]>(ZIP_CENTRAL_DIR_SMALL_CHUNK_SIZE);
+      cap = ZIP_CENTRAL_DIR_SMALL_CHUNK_SIZE;
+    }
     if (!buf) LOG_ERR("ZIP", "Central directory buffer alloc failed; using unbuffered scan");
     restart(offset);
   }
@@ -141,7 +149,10 @@ class CentralDirCursor final {
     fill -= off;
     off = 0;
     while (fill < count) {
-      const int got = file.read(buf.get() + fill, ZIP_CENTRAL_DIR_CHUNK_SIZE - fill);
+      size_t want = cap - fill;
+      const size_t tail = (filePos + want) % SD_SECTOR_SIZE;
+      if (want > tail && fill + want - tail >= count) want -= tail;
+      const int got = file.read(buf.get() + fill, want);
       if (got <= 0) return false;
       fill += static_cast<size_t>(got);
       filePos += static_cast<uint32_t>(got);
@@ -176,6 +187,7 @@ class CentralDirCursor final {
 
   HalFile& file;
   std::unique_ptr<uint8_t[]> buf;
+  size_t cap;
   uint32_t filePos = 0;  // file offset just past the bytes read so far
   size_t fill = 0;
   size_t off = 0;

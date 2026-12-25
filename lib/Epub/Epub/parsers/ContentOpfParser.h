@@ -1,9 +1,11 @@
 #pragma once
 #include <Arena.h>
+#include <BufferedFile.h>
 #include <Print.h>
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "Epub.h"
@@ -38,6 +40,11 @@ class ContentOpfParser final : public Print {
   const bool metadataOnly;
   bool metadataComplete = false;
   HalFile tempItemStore;
+  // Only one is alive at a time; both must go before tempItemStore closes.
+  std::optional<serialization::BufferedFileWriter> itemOut;
+  std::optional<serialization::BufferedFileReader> itemIn;
+  size_t itemStoreSize = 0;
+  bool closeItemStore();
   std::string coverItemId;
   Arena itemIndexArena;
   bool parseFailed = false;
