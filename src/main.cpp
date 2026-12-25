@@ -269,10 +269,14 @@ EpdFontFamily bitter16FontFamily(&bitter16RegularFont, &bitter16BoldFont, &bitte
 #endif
 // Bitter for the interface (scripts/generate-ui-bitter.sh). Unscaled boards use
 // the 1-bit faces; the 1.5x board has 2-bit faces at their drawn sizes (12, 15
-// and 18 pt). The linker drops the faces a build does not pick.
+// and 18 pt); another scale gets 2-bit 8, 10 and 12 pt faces scaled at run time
+// (GfxRenderer::insertUiFont). The linker drops the faces a build does not pick.
 #include <builtinFonts/bitter_ui_10_bold.h>
+#include <builtinFonts/bitter_ui_10_bold_2bit.h>
 #include <builtinFonts/bitter_ui_10_regular.h>
+#include <builtinFonts/bitter_ui_10_regular_2bit.h>
 #include <builtinFonts/bitter_ui_12_bold.h>
+#include <builtinFonts/bitter_ui_12_bold_2bit.h>
 #include <builtinFonts/bitter_ui_12_regular.h>
 #include <builtinFonts/bitter_ui_12_regular_2bit.h>
 #include <builtinFonts/bitter_ui_15_bold_2bit.h>
@@ -280,6 +284,7 @@ EpdFontFamily bitter16FontFamily(&bitter16RegularFont, &bitter16BoldFont, &bitte
 #include <builtinFonts/bitter_ui_18_bold_2bit.h>
 #include <builtinFonts/bitter_ui_18_regular_2bit.h>
 #include <builtinFonts/bitter_ui_8_regular.h>
+#include <builtinFonts/bitter_ui_8_regular_2bit.h>
 #ifdef SIMULATOR
 // The simulator's board profiles carry no UI scale.
 constexpr bool kScaledUi = false;
@@ -289,19 +294,27 @@ constexpr bool kScaledUi = BoardConfig::DEFAULT_DEVICE.uiScale != 1.0f;
 constexpr bool kNativeUiFaces = BoardConfig::DEFAULT_DEVICE.uiScale == 1.5f;
 #endif
 
-static_assert(!kScaledUi || kNativeUiFaces, "Lac Thu Quan has Bitter interface faces for 1.0x and 1.5x boards only");
-
-EpdFont smallFont(kNativeUiFaces ? &bitter_ui_12_regular_2bit : &bitter_ui_8_regular);
+EpdFont smallFont(kNativeUiFaces ? &bitter_ui_12_regular_2bit
+                     : kScaledUi ? &bitter_ui_8_regular_2bit
+                                 : &bitter_ui_8_regular);
 EpdFontFamily smallFontFamily(&smallFont);
 
 const EpdFont uiSymbols10Font(&ui_symbols_10);
 
-EpdFont ui10RegularFont(kNativeUiFaces ? &bitter_ui_15_regular_2bit : &bitter_ui_10_regular);
-EpdFont ui10BoldFont(kNativeUiFaces ? &bitter_ui_15_bold_2bit : &bitter_ui_10_bold);
+EpdFont ui10RegularFont(kNativeUiFaces ? &bitter_ui_15_regular_2bit
+                     : kScaledUi ? &bitter_ui_10_regular_2bit
+                                 : &bitter_ui_10_regular);
+EpdFont ui10BoldFont(kNativeUiFaces ? &bitter_ui_15_bold_2bit
+                     : kScaledUi ? &bitter_ui_10_bold_2bit
+                                 : &bitter_ui_10_bold);
 EpdFontFamily ui10FontFamily(&ui10RegularFont, &ui10BoldFont, nullptr, nullptr, &uiSymbols10Font);
 
-EpdFont ui12RegularFont(kNativeUiFaces ? &bitter_ui_18_regular_2bit : &bitter_ui_12_regular);
-EpdFont ui12BoldFont(kNativeUiFaces ? &bitter_ui_18_bold_2bit : &bitter_ui_12_bold);
+EpdFont ui12RegularFont(kNativeUiFaces ? &bitter_ui_18_regular_2bit
+                     : kScaledUi ? &bitter_ui_12_regular_2bit
+                                 : &bitter_ui_12_regular);
+EpdFont ui12BoldFont(kNativeUiFaces ? &bitter_ui_18_bold_2bit
+                     : kScaledUi ? &bitter_ui_12_bold_2bit
+                                 : &bitter_ui_12_bold);
 EpdFontFamily ui12FontFamily(&ui12RegularFont, &ui12BoldFont, nullptr, nullptr, &uiSymbols10Font);
 
 const char* resetReasonName(const esp_reset_reason_t reason) {

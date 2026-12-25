@@ -23,7 +23,12 @@ gen bitter_ui_10_regular 10 600 Regular 650 --force-autohint --mono-cutoff 6 --m
 gen bitter_ui_10_bold 10 800 Bold 800 --force-autohint --mono-cutoff 6 --mono-primary
 gen bitter_ui_12_regular 12 500 Regular 500 --force-autohint --mono-cutoff 6
 gen bitter_ui_12_bold 12 800 Bold 800 --force-autohint --mono-cutoff 6
-# 2-bit faces at the drawn sizes: Metalio E-Ink 4 Plus
+# 2-bit faces scaled 1.2x at run time: Xteink X4 Pro
+gen bitter_ui_8_regular_2bit 8 600 Regular 650 --2bit
+gen bitter_ui_10_regular_2bit 10 500 Regular 500 --2bit
+gen bitter_ui_10_bold_2bit 10 800 Bold 800 --2bit
+gen bitter_ui_12_bold_2bit 12 800 Bold 800 --2bit
+# 2-bit faces at the drawn sizes: Metalio E-Ink 4 Plus (12 regular also serves the X4 Pro)
 gen bitter_ui_12_regular_2bit 12 500 Regular 500 --2bit
 gen bitter_ui_15_regular_2bit 15 500 Regular 500 --2bit
 gen bitter_ui_15_bold_2bit 15 800 Bold 800 --2bit
