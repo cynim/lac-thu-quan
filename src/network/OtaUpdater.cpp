@@ -31,7 +31,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback, void*, s
 
 namespace {
 #ifndef CROSSINK_OTA_RELEASE_URL
-#define CROSSINK_OTA_RELEASE_URL "https://api.github.com/repos/uxjulia/CrossInk/releases/latest"
+#define CROSSINK_OTA_RELEASE_URL ""  // Personal build: no release feed yet, so an official build never replaces it.
 #endif
 
 constexpr char latestReleaseUrl[] = CROSSINK_OTA_RELEASE_URL;
@@ -225,6 +225,7 @@ void notifyOtaProgress(OtaInstallContext* ctx, const bool force) {
 }  // namespace
 
 OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
+  if (latestReleaseUrl[0] == '\0') return NO_UPDATE;  // Personal build without a release feed.
   WifiPowerSaveGuard wifiPowerSaveGuard;
 
   updateAvailable = false;

@@ -805,7 +805,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint16_t frontlightScheduleEnd = 0xFFFF;
   // Language setting (Language enum index, default 0 = EN)
   char filenameFallbackFont[64] = "";  // Folder name under /.crossink/languages/fonts; empty disables fallback.
-  char languageCode[32] = "EN";        // Preferred identity survives temporary English fallback.
+  char languageCode[32] = "VI";        // Personal build starts in Vietnamese. Preferred identity survives temporary English fallback.
   uint64_t languageCacheGeneration = 0;
   // Enabled keyboard layouts. Zero derives a default from the UI language;
   // non-zero bits follow KeyboardLayoutSet::ALL table order.
