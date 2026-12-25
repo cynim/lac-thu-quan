@@ -43,14 +43,11 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
   add(SettingInfo::Value(StrId::STR_DARK_MODE_OFF_AT, &CrossPointSettings::darkModeOffSlot,
                          {0, DarkModeSchedule::kSlotCount - 1, 1}, "darkModeOffSlot", StrId::STR_CAT_DISPLAY));
   add(SettingInfo::Enum(StrId::STR_UI_THEME, &CrossPointSettings::uiTheme,
-                        {StrId::STR_THEME_CLASSIC, StrId::STR_THEME_MINIMAL, StrId::STR_THEME_DASHBOARD,
-                         StrId::STR_THEME_LYRA, StrId::STR_THEME_LYRA_EXTENDED, StrId::STR_THEME_LYRA_CAROUSEL,
-                         StrId::STR_THEME_ROUNDEDRAFF, StrId::STR_THEME_COVER_GRID},
+                        {StrId::STR_THEME_READING_DESK, StrId::STR_THEME_LYRA_EXTENDED, StrId::STR_THEME_ROUNDEDRAFF,
+                         StrId::STR_THEME_DASHBOARD},
                         "uiTheme", StrId::STR_CAT_DISPLAY)
-          .withEnumRawValues({CrossPointSettings::UI_THEME::CLASSIC, CrossPointSettings::UI_THEME::MINIMAL,
-                              CrossPointSettings::UI_THEME::DASHBOARD, CrossPointSettings::UI_THEME::LYRA,
-                              CrossPointSettings::UI_THEME::LYRA_3_COVERS, CrossPointSettings::UI_THEME::LYRA_CAROUSEL,
-                              CrossPointSettings::UI_THEME::ROUNDEDRAFF, CrossPointSettings::UI_THEME::COVER_GRID}));
+          .withEnumRawValues({CrossPointSettings::UI_THEME::READING_DESK, CrossPointSettings::UI_THEME::LYRA_3_COVERS,
+                              CrossPointSettings::UI_THEME::ROUNDEDRAFF, CrossPointSettings::UI_THEME::DASHBOARD}));
   add(SettingInfo::Toggle(StrId::STR_SWAP_LIBRARY_FILE_BROWSER, &CrossPointSettings::swapLibraryFileBrowser,
                           "swapLibraryFileBrowser", StrId::STR_CAT_DISPLAY));
   add(SettingInfo::Enum(StrId::STR_UI_SCALE, &CrossPointSettings::uiScale, {StrId::STR_SMALL, StrId::STR_LARGE},

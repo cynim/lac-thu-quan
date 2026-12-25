@@ -27,7 +27,7 @@ class HomeActivity final : public Activity {
   // through the SD snapshot cache and are paged in on demand.
   static constexpr int kCarouselFrameCount = 1;
   // Must be >= LyraCarouselMetrics::values.homeRecentBooksCount (asserted in .cpp)
-  static constexpr int kMaxCachedBooks = 3;
+  static constexpr int kMaxCachedBooks = 5;
 
  private:
 #ifdef SIMULATOR
@@ -91,6 +91,10 @@ class HomeActivity final : public Activity {
   std::array<BookReadingStats, kMaxCachedBooks> cachedBookStats{};
   std::array<float, kMaxCachedBooks> cachedBookProgress{};
   bool bookStatsCached = false;
+  // Reading Desk: chapter of the current book, read once per visit.
+  std::string deskChapterTitle;
+  bool deskDetailsLoaded = false;
+  void loadDeskDetails();
 
   uint8_t* carouselFrames[kCarouselFrameCount] = {};
   bool carouselFramesReady = false;

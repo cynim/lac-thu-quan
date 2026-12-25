@@ -42,6 +42,7 @@
 #include "activities/util/ConfirmationActivity.h"
 #include "components/UITheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
+#include "components/themes/desk/ReadingDeskTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
 #include "fontIds.h"
@@ -327,6 +328,10 @@ bool isMinimalTheme() {
 
 bool isDashboardTheme() {
   return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::DASHBOARD;
+}
+
+bool isReadingDeskTheme() {
+  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::READING_DESK;
 }
 
 bool usesMinimalHomeInteraction() { return isMinimalTheme() || isDashboardTheme(); }
@@ -671,6 +676,15 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   Rect popupRect;
   // Every thumbnail generation path shows progress before its ZIP/image work.
   auto showLoadingProgress = [&](const int value) {
+    if (isReadingDeskTheme()) {
+      // Home already shows every title; the covers appear together when they are
+      // ready. The popup would cost two more panel refreshes per book.
+      if (coverBuffer) {
+        freeCoverBuffer();
+        coverRendered = false;
+      }
+      return;
+    }
     if (!showingLoading) {
       showingLoading = true;
       // Thumbnail generation may need a 32 KB contiguous inflate buffer. The
@@ -690,6 +704,19 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
       static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::LYRA_CAROUSEL;
   const bool isMinimal = isMinimalTheme();
   const bool isDashboard = isDashboardTheme();
+  const bool isDesk = isReadingDeskTheme();
+  // The two sizes made together from one read of the source image.
+  int centerW = LyraCarouselTheme::kCenterThumbW;
+  int centerH = LyraCarouselTheme::kCenterThumbH;
+  int sideW = LyraCarouselTheme::kSideCoverW;
+  int sideH = LyraCarouselTheme::kSideCoverH;
+  if (isDesk) {
+    const auto desk = ReadingDeskTheme::layoutFor(renderer);
+    centerW = desk.cover.width;
+    centerH = desk.cover.height;
+    sideW = desk.small[0].width;
+    sideH = desk.small[0].height;
+  }
   const Rect homeCover = isDashboard ? DashboardTheme::getHomeCoverRect(renderer)
                                      : (isMinimal ? MinimalTheme::getHomeCoverRect(renderer) : Rect{});
   const size_t recentBookCount = recentBooks.size();
@@ -706,24 +733,25 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
     }
     ensureReusableCoverPath(book);
     if (!book.coverBmpPath.empty()) {
-      if (isCarouselTheme) {
+      if (isCarouselTheme || isDesk) {
         // For carousel: generate exact-size thumbnails for the center image rect and side slots.
         // Load the source image once even when both sizes are missing.
-        const std::string centerPath = UITheme::getCoverThumbPath(book.coverBmpPath, LyraCarouselTheme::kCenterThumbW,
-                                                                  LyraCarouselTheme::kCenterThumbH);
-        const std::string sidePath = UITheme::getCoverThumbPath(book.coverBmpPath, LyraCarouselTheme::kSideCoverW,
-                                                                LyraCarouselTheme::kSideCoverH);
+        const std::string centerPath = UITheme::getCoverThumbPath(book.coverBmpPath, centerW, centerH);
+        const std::string sidePath = UITheme::getCoverThumbPath(book.coverBmpPath, sideW, sideH);
         const bool hadCenterThumb = Storage.exists(centerPath.c_str());
         const bool hadSideThumb = Storage.exists(sidePath.c_str());
-        const bool centerMissing = !hadCenterThumb || thumbWantsGrayCopy(book, centerPath);
+        // The desk shows only its first book large. Every other book was first
+        // once, so its small cover is normally there already.
+        const bool needsCenter = !isDesk || bookIdx == 0;
+        const bool centerMissing = needsCenter && (!hadCenterThumb || thumbWantsGrayCopy(book, centerPath));
         const bool sideMissing = !hadSideThumb || thumbWantsGrayCopy(book, sidePath);
         // A thumbnail made again only for its gray copy stays in use if that fails.
-        const bool hadThumbs = hadCenterThumb && hadSideThumb;
+        const bool hadThumbs = (hadCenterThumb || !needsCenter) && hadSideThumb;
         // Generated at panel pixels, the size the two paths above are named by.
-        const int centerPixelW = UITheme::coverThumbPixels(LyraCarouselTheme::kCenterThumbW);
-        const int centerPixelH = UITheme::coverThumbPixels(LyraCarouselTheme::kCenterThumbH);
-        const int sidePixelW = UITheme::coverThumbPixels(LyraCarouselTheme::kSideCoverW);
-        const int sidePixelH = UITheme::coverThumbPixels(LyraCarouselTheme::kSideCoverH);
+        const int centerPixelW = UITheme::coverThumbPixels(centerW);
+        const int centerPixelH = UITheme::coverThumbPixels(centerH);
+        const int sidePixelW = UITheme::coverThumbPixels(sideW);
+        const int sidePixelH = UITheme::coverThumbPixels(sideH);
 
         if (centerMissing || sideMissing) {
           if (FsHelpers::hasEpubExtension(book.path)) {
@@ -1075,6 +1103,21 @@ void HomeActivity::onFrontlightPanelClosed() {
   bookStatsCached = false;
   updateHighlightedBookContext();
   requestUpdate();
+}
+
+void HomeActivity::loadDeskDetails() {
+  if (deskDetailsLoaded) return;
+  deskDetailsLoaded = true;
+  loadAllBookStats();
+  std::array<float, ReadingDeskTheme::kBookCount> percent;
+  percent.fill(-1.0f);
+  const int count = std::min<int>(recentBooks.size(), ReadingDeskTheme::kBookCount);
+  for (int i = 0; i < count; ++i) percent[i] = cachedBookProgress[i];
+  ReadingDeskTheme::setProgress(percent, count > 0 ? cachedBookStats[0].estimatedTimeLeftSeconds : 0);
+  deskChapterTitle.clear();
+  if (count > 0 && FsHelpers::hasEpubExtension(recentBooks[0].path)) {
+    deskChapterTitle = loadEpubHighlightedChapterTitle(recentBooks[0]);
+  }
 }
 
 void HomeActivity::updateHighlightedBookContext(const bool allowChapterTitleRead) {
@@ -2403,11 +2446,16 @@ void HomeActivity::render(RenderLock&&) {
   coverRectY = homeTop;
   coverRectW = safe.width;
   coverRectH = homeCoverTileHeight;
+  if (isReadingDeskTheme()) {
+    loadDeskDetails();
+    homeCoverTileHeight = coverRectH = ReadingDeskTheme::layoutFor(renderer).area.height;
+  }
 
   GUI.drawRecentBookCover(renderer, Rect{safe.x, homeTop, safe.width, homeCoverTileHeight}, recentBooks, selectorIndex,
                           coverRendered, coverBufferStored, bufferRestored,
                           std::bind(&HomeActivity::storeCoverBuffer, this),
-                          hasAnyBookStats(currentBookStats) ? &currentBookStats : nullptr, currentBookProgressPercent);
+                          hasAnyBookStats(currentBookStats) ? &currentBookStats : nullptr, currentBookProgressPercent,
+                          &globalStats, isReadingDeskTheme() ? deskChapterTitle.c_str() : nullptr);
 
   const int menuStartY = homeTop + homeCoverTileHeight + metrics.homeMenuTopOffset;
   const int menuEndY = safe.y + safe.height;

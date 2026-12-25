@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <Bitmap.h>
+#include <BufferedFile.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
 #include <GifImageLayout.h>
@@ -40,6 +41,24 @@
 #include "Epub/parsers/TocNcxParser.h"
 
 namespace {
+// The converters write a picture row by row (a thumbnail row is 14-40 bytes).
+// While the source image is read, each of those writes would take SdFat's one
+// shared sector away and bring it back again, so they are gathered first.
+class BufferedThumbOutput final : public Print {
+ public:
+  explicit BufferedThumbOutput(HalFile& file) : writer(file, 1024) {}
+  size_t write(uint8_t byte) override { return write(&byte, 1); }
+  size_t write(const uint8_t* data, size_t size) override {
+    writer.write(data, size);
+    return size;
+  }
+  // False when any write so far came up short.
+  bool finish() { return writer.flush(); }
+
+ private:
+  serialization::BufferedFileWriter writer;
+};
+
 constexpr int kDefaultThumbHeight = 180;
 constexpr char kXLocationsPath[] = "META-INF/x-locations.json";
 constexpr char kXLocationsFormat[] = "x-locations";
@@ -1677,8 +1696,12 @@ bool Epub::tryGenerateJpegThumbPair(int width, int height, int secondWidth, int 
   bool converted = false;
   if (opened) {
     releaseReaderSdFontCachesBeforeCoverDecode(&renderer, readerFontId, "carousel JPEG decode");
-    converted = JpegToBmpConverter::jpegFileToThumbnailPair(source, {first, width, height},
-                                                            {second, secondWidth, secondHeight});
+    BufferedThumbOutput firstOut(first);
+    BufferedThumbOutput secondOut(second);
+    converted = JpegToBmpConverter::jpegFileToThumbnailPair(source, {firstOut, width, height},
+                                                            {secondOut, secondWidth, secondHeight});
+    converted = firstOut.finish() && converted;
+    converted = secondOut.finish() && converted;
     // Header helpers write a byte at a time. Detect a short header as well as a short row.
     constexpr size_t headerBytes = 14 + 40 + 8;
     converted = converted && first.size() == headerBytes + ((width + 31) / 32 * 4) * height &&
@@ -1812,18 +1835,20 @@ bool Epub::generateThumbBmpInternal(int width, int height, const bool adaptiveCo
     int THUMB_TARGET_WIDTH = width;
     int THUMB_TARGET_HEIGHT = height;
     releaseReaderSdFontCachesBeforeCoverDecode(renderer, readerFontId, "thumbnail JPG decode");
-    const bool success = JpegToBmpConverter::jpegFileTo1BitBmpStreamWithSize(
-        coverJpg, thumbBmp, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain, monoDither);
+    BufferedThumbOutput thumbOut(thumbBmp);
+    bool success = JpegToBmpConverter::jpegFileTo1BitBmpStreamWithSize(
+        coverJpg, thumbOut, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain, monoDither);
 #if CROSSPOINT_GRAY_UI_FULL_TONE
     // The 8-bit gray copy goes straight after the 1-bit pixels, in the same file.
     if (success &&
         !(coverJpg.seek(0) && JpegToBmpConverter::jpegFileToGray8BmpStreamWithSize(
-                                  coverJpg, thumbBmp, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain))) {
+                                  coverJpg, thumbOut, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain))) {
       markThumbWithoutGray(thumbPath);
     }
 #endif
     // Explicitly close() files before leaving the converter path.
     coverJpg.close();
+    success = thumbOut.finish() && success;
     thumbBmp.close();
 
     if (!success) {
@@ -1850,17 +1875,19 @@ bool Epub::generateThumbBmpInternal(int width, int height, const bool adaptiveCo
     int THUMB_TARGET_WIDTH = width;
     int THUMB_TARGET_HEIGHT = height;
     releaseReaderSdFontCachesBeforeCoverDecode(renderer, readerFontId, "thumbnail PNG decode");
-    const bool success = PngToBmpConverter::pngFileTo1BitBmpStreamWithSize(
-        coverPng, thumbBmp, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain, monoDither);
+    BufferedThumbOutput thumbOut(thumbBmp);
+    bool success = PngToBmpConverter::pngFileTo1BitBmpStreamWithSize(
+        coverPng, thumbOut, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain, monoDither);
 #if CROSSPOINT_GRAY_UI_FULL_TONE
     if (success &&
         !(coverPng.seek(0) && PngToBmpConverter::pngFileToGray8BmpStreamWithSize(
-                                  coverPng, thumbBmp, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain))) {
+                                  coverPng, thumbOut, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain))) {
       markThumbWithoutGray(thumbPath);
     }
 #endif
     // Explicitly close() files before leaving the converter path.
     coverPng.close();
+    success = thumbOut.finish() && success;
     thumbBmp.close();
 
     if (!success) {
