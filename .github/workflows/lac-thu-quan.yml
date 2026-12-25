@@ -28,7 +28,7 @@ jobs:
           cache-packages: 'false'
           core-version: ${{ matrix.core }}
       - name: Set version
-        run: printf '[crossink]\nversion = 2.1.0-ltq.5\n' > platformio.local.ini
+        run: printf '[crossink]\nversion = 2.1.0-ltq.6\n' > platformio.local.ini
       - name: Build
         run: pio run -j1 -e ${{ matrix.environment }}
       - name: Collect files

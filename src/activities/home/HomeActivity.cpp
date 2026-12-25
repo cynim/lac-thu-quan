@@ -2674,7 +2674,10 @@ void HomeActivity::render(RenderLock&&) {
       [&menuItems](int index) { return menuItems[index].icon; });
 
   const char* readLabel = recentBooks.empty() ? "" : tr(STR_READ);
-  const auto labels = mappedInput.mapLabels(readLabel, tr(STR_SELECT), tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT));
+  // RoundedRaff is one column: its front buttons step up and down like the side ones.
+  const bool oneColumn = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::ROUNDEDRAFF;
+  const auto labels = mappedInput.mapLabels(readLabel, tr(STR_SELECT), oneColumn ? tr(STR_DIR_UP) : tr(STR_DIR_LEFT),
+                                            oneColumn ? tr(STR_DIR_DOWN) : tr(STR_DIR_RIGHT));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   displayHomeBuffer();
