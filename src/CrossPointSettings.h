@@ -723,8 +723,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t showHiddenFiles = 0;
   // Prefer embedded EPUB titles/authors in Library; disable for filename-only scans.
   uint8_t libraryUseMetadata = 1;
-  uint8_t librarySortMethod = 4;
-  uint8_t librarySortDescending = 1;
+  uint8_t librarySortMethod = 1;      // Personal build: every book by title, not only the opened ones.
+  uint8_t librarySortDescending = 0;
   uint8_t libraryListExpanded = 1;
   uint8_t libraryShowSeries = 1;
   uint8_t libraryShowGenre = 1;

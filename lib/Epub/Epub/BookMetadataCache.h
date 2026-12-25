@@ -65,6 +65,14 @@ class BookMetadataCache {
   // disabled so Recent Books does not pay steady-state RAM for a few lookups.
   std::unique_ptr<uint32_t[]> cumulativeSizes;
   uint16_t cumulativeSizeCount = 0;
+  // A page turn asks for the same few chapter sizes again and again; in a book
+  // of many chapters each one is two card reads.
+  struct RecentSize {
+    int index = -1;
+    uint32_t size = 0;
+  };
+  RecentSize recentSizes[4];
+  uint8_t nextRecentSize = 0;
 
   HalFile bookFile;
   // Temp file handles during build

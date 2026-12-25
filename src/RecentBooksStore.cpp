@@ -1,5 +1,6 @@
 #include "RecentBooksStore.h"
 
+#include <BookFileName.h>
 #include <Epub.h>
 #include <FsHelpers.h>
 #include <HalStorage.h>
@@ -53,6 +54,7 @@ bool RecentBooksStore::fromJson(JsonVariantConst doc) {
     if (storedCoverState == static_cast<int>(RecentBook::CoverState::Missing)) {
       book.coverState = RecentBook::CoverState::Missing;
     }
+    BookFileName::split(book.path, book.title, book.author);
     refreshEpubCoverPath(book);
     recentBooks.push_back(book);
   }
@@ -67,9 +69,13 @@ bool RecentBooksStore::saveToFile() const {
   return PersistableStoreBase::writeDocToFileAtomically(getFilePath(), doc);
 }
 
-void RecentBooksStore::addOrUpdateBook(const std::string& path, const std::string& title, const std::string& author,
-                                       const std::string& coverBmpPath, const RecentBook::CoverState coverState) {
+void RecentBooksStore::addOrUpdateBook(const std::string& path, const std::string& bookTitle,
+                                       const std::string& bookAuthor, const std::string& coverBmpPath,
+                                       const RecentBook::CoverState coverState) {
   ensureLoaded();
+  std::string title = bookTitle;
+  std::string author = bookAuthor;
+  BookFileName::split(path, title, author);
 
   // No-op write suppression adapted from Sichroteph/YACP commit
   // 20af8aee8d3e1d560456753b08d1f52e5488621f (MIT), preserving CrossInk's

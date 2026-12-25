@@ -100,8 +100,21 @@ void drawBook(GfxRenderer& renderer, const DeviceDashboardTheme::Layout& layout,
   const int left = layout.button.x;
   const int width = layout.button.width;
   int y = cover.y + cover.height + 6;
-  drawFitted(renderer, renderer.filenameFontId(UI_12_FONT_ID), cx, y, book.title.c_str(), width, kBold);
-  y += renderer.getLineHeight(UI_12_FONT_ID);
+  // Titles of web novels run long: two smaller lines rather than a cut one.
+  const int titleFont = renderer.filenameFontId(UI_12_FONT_ID);
+  const int titleHeight = 2 * renderer.getLineHeight(UI_10_FONT_ID);
+  if (renderer.getTextWidth(titleFont, book.title.c_str(), kBold) <= width) {
+    drawCentered(renderer, titleFont, cx, y + (titleHeight - renderer.getLineHeight(UI_12_FONT_ID)) / 2,
+                 book.title.c_str(), kBold);
+  } else {
+    const int smallFont = renderer.filenameFontId(UI_10_FONT_ID);
+    int lineY = y;
+    for (const auto& line : renderer.wrappedText(smallFont, book.title.c_str(), width, 2, kBold)) {
+      drawCentered(renderer, smallFont, cx, lineY, line.c_str(), kBold);
+      lineY += renderer.getLineHeight(UI_10_FONT_ID);
+    }
+  }
+  y += titleHeight;
   if (chapter != nullptr && *chapter != '\0') {
     drawFitted(renderer, renderer.filenameFontId(SMALL_FONT_ID), cx, y, chapter, width);
   }
@@ -397,7 +410,7 @@ DeviceDashboardTheme::Layout DeviceDashboardTheme::layoutFor(const GfxRenderer& 
   out.lower = Rect{safe.x + kSide, top + upper + 10, safe.width - 2 * kSide, available - upper - 14};
 
   out.button = Rect{safe.x + 20, top + upper - kButtonHeight - 8, half - 36, kButtonHeight};
-  const int textHeight = 6 + renderer.getLineHeight(UI_12_FONT_ID) + smallHeight + 4 + kBarHeight + 3 + smallHeight + 6;
+  const int textHeight = 6 + 2 * renderer.getLineHeight(UI_10_FONT_ID) + smallHeight + 4 + kBarHeight + 3 + smallHeight + 6;
   int coverHeight = std::max(60, out.button.y - textHeight - top - 4);
   coverHeight = std::min(coverHeight, out.button.width * 3 / 2);
   const int coverWidth = coverHeight * 2 / 3;

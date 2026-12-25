@@ -536,6 +536,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   bars["legacyXtcTopUsesBottom"] = legacyXtcTopUsesBottom != 0;
 
   // Library-local choices stay out of the settings catalog and Web Settings.
+  doc["ltqDefaults"] = 1;
   doc["librarySortMethod"] = librarySortMethod;
   doc["librarySortDescending"] = librarySortDescending;
   doc["libraryListExpanded"] = libraryListExpanded;
@@ -1001,7 +1002,7 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc, bool importingCrossPoint
                                  FRONT_BUTTON_HARDWARE_COUNT, FRONT_HW_RIGHT);
   validateReaderFrontButtonMapping(*this);
 
-  const uint8_t storedFontFamily = doc["fontFamily"] | static_cast<uint8_t>(0);
+  const uint8_t storedFontFamily = doc["fontFamily"] | static_cast<uint8_t>(BITTER);
   fontFamily = clamp(storedFontFamily, BUILTIN_FONT_COUNT, 0);
   const char* sdFamily = doc["sdFontFamilyName"] | "";
   strncpy(sdFontFamilyName, sdFamily, sizeof(sdFontFamilyName) - 1);
@@ -1077,6 +1078,14 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc, bool importingCrossPoint
     pluginsEnabled = clamp(doc["pluginsEnabled"] | uint8_t{0}, 2, 0);
   }
   pluginHubPromptHidden = clamp(doc["pluginHubPromptHidden"] | uint8_t{0}, 2, 0);
+  // Once per reader: settings saved by CrossInk hold its own defaults, so the
+  // ones of this build would never be seen. Later choices are left alone.
+  if (doc["ltqDefaults"].isNull()) {
+    if (sdFontFamilyName[0] == '\0') fontFamily = BITTER;
+    librarySortMethod = 1;
+    librarySortDescending = 0;
+    needsResave = true;
+  }
   if (needsResave) requestResave();
   WifiTransmitPower::setLimit(wifiTransmitPower);
   LOG_DBG("CPS", "Settings loaded from file");

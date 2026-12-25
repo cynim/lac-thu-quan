@@ -99,6 +99,11 @@ class Epub {
   uint16_t optimizerIndexCount = 0;
   bool optimizerIndexReady = false;
   bool optimizerManifestAbsent = false;
+  // Which of the optional archive members (see kOptionalMembers) this book does
+  // not have. Looking for a missing one reads the whole ZIP directory.
+  mutable uint8_t optionalMembersAbsent = 0;
+  mutable bool optionalMembersKnown = false;
+  bool isOptionalMemberAbsent(const char* path) const;
   bool findOptimizerImage(const std::string& itemHref) const;
   std::unique_ptr<LocationChapterGroupEntry[]> locationChapterGroups;
   size_t locationChapterGroupCount = 0;

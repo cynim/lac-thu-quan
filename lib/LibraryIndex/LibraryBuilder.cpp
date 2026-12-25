@@ -5,6 +5,7 @@
 #endif
 
 #include <Arduino.h>
+#include <BookFileName.h>
 #include <BufferedFile.h>
 #include <Epub.h>
 #include <FsHelpers.h>
@@ -582,16 +583,17 @@ bool findPrior(WalkState& st, const uint64_t pathHash, uint32_t& position, uint1
   StagedEntry& entry = *st.stagedEntry;
   memset(&entry, 0, sizeof(entry));
   entry.seriesPosition = CLIX_UNKNOWN_SERIES_POSITION;
-  // The filename is a fallback for the title and nothing else: no parsing, and
-  // never an author. No other reader parses filenames, and a name pulled out
-  // of one by pattern is a guess wearing a fact's clothes.
+  // Lac Thu Quan: a file named "Title - Author" is taken at its word and not
+  // opened, which is also what makes a first scan of a large card quick. Any
+  // other name is only the fallback for a title missing in the book.
   std::string title = stemOf(name);
   std::string author;
+  const bool namedByFile = BookFileName::split(name, title, author);
   std::string series;
   std::string seriesIndex;
   std::string genre;
-  bool titleFromBook = false;
-  bool authorFromBook = false;
+  bool titleFromBook = namedByFile;
+  bool authorFromBook = namedByFile;
 
   entry.pathHash = clixPathHash(fullPath.data(), fullPath.size());
   entry.creationTime = creationTime;
@@ -600,7 +602,7 @@ bool findPrior(WalkState& st, const uint64_t pathHash, uint32_t& position, uint1
   const bool priorFound = findPrior(st, entry.pathHash, priorPosition, priorOrdinal);
   if (st.failed) return false;
 
-  const bool extractionExpected = st.readMetadata && FsHelpers::hasEpubExtension(name);
+  const bool extractionExpected = st.readMetadata && !namedByFile && FsHelpers::hasEpubExtension(name);
   const uint8_t expectedStatus = extractionExpected ? CLIX_METADATA_EXTRACTED : CLIX_METADATA_NOT_ATTEMPTED;
   bool reuseMetadata = false;
   ClixRecord priorRecord{};
@@ -647,7 +649,10 @@ bool findPrior(WalkState& st, const uint64_t pathHash, uint32_t& position, uint1
     }
     entry.record = priorRecord;
     authorFromBook = !author.empty();
-    if (hasBookTitle) {
+    if (namedByFile) {
+      BookFileName::split(name, title, author);
+      titleFromBook = authorFromBook = true;
+    } else if (hasBookTitle) {
       titleFromBook = true;
     } else {
       title = stemOf(name);

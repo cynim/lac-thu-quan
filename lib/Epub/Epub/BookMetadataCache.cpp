@@ -829,6 +829,7 @@ bool BookMetadataCache::load() {
   loaded = false;
   cumulativeSizes.reset();
   cumulativeSizeCount = 0;
+  for (auto& recent : recentSizes) recent = {};
   if (bookFile) bookFile.close();
 
   const auto bookBinPath = cachePath + bookBinFile;
@@ -893,6 +894,7 @@ bool BookMetadataCache::load() {
 void BookMetadataCache::cacheSpineCumulativeSizes() {
   cumulativeSizes.reset();
   cumulativeSizeCount = 0;
+  for (auto& recent : recentSizes) recent = {};
   if (!cacheCumulativeSizes || spineCount == 0 || spineCount > MAX_CACHED_CUMULATIVE_SIZES) {
     return;
   }
@@ -983,6 +985,9 @@ size_t BookMetadataCache::getSpineCumulativeSize(const int index) {
   if (index < static_cast<int>(cumulativeSizeCount)) {
     return cumulativeSizes[index];
   }
+  for (const auto& recent : recentSizes) {
+    if (recent.index == index) return recent.size;
+  }
 
   bool ioFailure = false;
   size_t start = 0;
@@ -1012,6 +1017,8 @@ size_t BookMetadataCache::getSpineCumulativeSize(const int index) {
     invalidateReadCache(!ioFailure);
     return 0;
   }
+  recentSizes[nextRecentSize] = {index, cumulativeSize};
+  nextRecentSize = (nextRecentSize + 1) % (sizeof(recentSizes) / sizeof(recentSizes[0]));
   return static_cast<size_t>(cumulativeSize);
 }
 
@@ -1100,6 +1107,7 @@ void BookMetadataCache::invalidateReadCache(const bool discardCache) {
   loaded = false;
   cumulativeSizes.reset();
   cumulativeSizeCount = 0;
+  for (auto& recent : recentSizes) recent = {};
   const bool closed = !bookFile || bookFile.close();
   if (discardCache && closed && !Storage.remove((cachePath + bookBinFile).c_str())) {
     LOG_ERR("BMC", "Could not remove invalid metadata cache");

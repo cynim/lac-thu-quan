@@ -994,7 +994,86 @@ Epub::CssParseStatus Epub::parseCssFiles(const bool forceRebuild, const bool pre
   return parsedAllCss ? CssParseStatus::Complete : CssParseStatus::Partial;
 }
 
+namespace {
+constexpr const char* kOptionalMembers[] = {"META-INF/encryption.xml", kXLocationsPath, kOptimizerManifestPath};
+constexpr size_t kOptionalMemberCount = sizeof(kOptionalMembers) / sizeof(kOptionalMembers[0]);
+
+// Kept beside the book's other cache files. The size and time of the EPUB tell
+// whether it is still the archive that was scanned.
+struct OptionalMembersRecord {
+  uint32_t magic = 0;
+  uint32_t fileSize = 0;
+  uint32_t modified = 0;
+  uint32_t absent = 0;
+};
+constexpr uint32_t kOptionalMembersMagic = 0x314D4F4C;  // "LOM1"
+}  // namespace
+
+// True only when a complete directory scan of this very file did not find the
+// member. Every failure answers false, so the caller looks for itself.
+bool Epub::isOptionalMemberAbsent(const char* path) const {
+  size_t member = 0;
+  while (member < kOptionalMemberCount && strcmp(kOptionalMembers[member], path) != 0) ++member;
+  if (member == kOptionalMemberCount) return false;
+  if (optionalMembersKnown) return (optionalMembersAbsent & (1u << member)) != 0;
+
+  FsFile book;
+  if (!Storage.openFileForRead("EBP", filepath, book)) return false;
+  OptionalMembersRecord current;
+  current.magic = kOptionalMembersMagic;
+  current.fileSize = static_cast<uint32_t>(book.size());
+  current.modified = book.modificationTime();
+  book.close();
+
+  const std::string recordPath = cachePath + "/members.bin";
+  const bool hasCacheDir = Storage.exists(cachePath.c_str());
+  FsFile file;
+  OptionalMembersRecord stored;
+  if (hasCacheDir && Storage.exists(recordPath.c_str()) && Storage.openFileForRead("EBP", recordPath, file)) {
+    const bool complete = file.read(&stored, sizeof(stored)) == static_cast<int>(sizeof(stored));
+    file.close();
+    if (complete && stored.magic == current.magic && stored.fileSize == current.fileSize &&
+        stored.modified == current.modified) {
+      optionalMembersAbsent = static_cast<uint8_t>(stored.absent);
+      optionalMembersKnown = true;
+      return (optionalMembersAbsent & (1u << member)) != 0;
+    }
+  }
+
+  ZipFile::EntryTarget targets[kOptionalMemberCount];
+  ZipFile::EntryIdentity identities[kOptionalMemberCount];
+  for (size_t i = 0; i < kOptionalMemberCount; ++i) {
+    const size_t length = strlen(kOptionalMembers[i]);
+    targets[i] = {ZipFile::fnvHash64(kOptionalMembers[i], length), static_cast<uint16_t>(length),
+                  static_cast<uint16_t>(i), kOptionalMembers[i]};
+  }
+  std::sort(targets, targets + kOptionalMemberCount,
+            [](const ZipFile::EntryTarget& a, const ZipFile::EntryTarget& b) {
+              return a.hash < b.hash || (a.hash == b.hash && a.len < b.len);
+            });
+  if (ZipFile(filepath, &zipDirectoryCache)
+          .fillEntryIdentities(targets, kOptionalMemberCount, identities, kOptionalMemberCount) < 0) {
+    return false;
+  }
+  for (size_t i = 0; i < kOptionalMemberCount; ++i) {
+    if (!identities[i].found) current.absent |= 1u << i;
+  }
+  optionalMembersAbsent = static_cast<uint8_t>(current.absent);
+  optionalMembersKnown = true;
+  // A first opening has no cache folder yet; the next one writes the record.
+  if (hasCacheDir && Storage.openFileForWrite("EBP", recordPath, file)) {
+    file.write(&current, sizeof(current));
+    file.close();
+  }
+  return (optionalMembersAbsent & (1u << member)) != 0;
+}
+
 bool Epub::openProtection() const {
+  if (isOptionalMemberAbsent("META-INF/encryption.xml")) {
+    decryptor = nullptr;
+    protectionError.clear();
+    return true;
+  }
   decryptor = freeink::content::openProtectedBook(filepath, protectionError);
   if (!protectionError.empty()) LOG_ERR("EBP", "Protected book: %s", protectionError.c_str());
   return protectionError.empty();
@@ -2112,6 +2191,7 @@ bool Epub::getItemSize(const std::string& itemHref, size_t* size) const {
     if (size) *size = count;
     return true;
   }
+  if (isOptionalMemberAbsent(path.c_str())) return false;
   return ZipFile(filepath, &zipDirectoryCache).getInflatedFileSize(path.c_str(), size);
 }
 
@@ -2282,6 +2362,10 @@ bool Epub::ensureOptimizerImageIndex() {
   if (decryptor) return false;
   if (optimizerIndexReady) return true;
   if (optimizerManifestAbsent) return false;
+  if (isOptionalMemberAbsent(kOptimizerManifestPath)) {
+    optimizerManifestAbsent = true;
+    return false;
+  }
   optimizerLastHit = {};
   const size_t length = strlen(kOptimizerManifestPath);
   ZipFile::EntryTarget target{ZipFile::fnvHash64(kOptimizerManifestPath, length), static_cast<uint16_t>(length), 0,
