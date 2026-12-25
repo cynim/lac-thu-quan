@@ -326,8 +326,9 @@ MappedInputManager::Button MappedInputManager::menuButton(const Button direction
   const auto orientation = static_cast<GfxRenderer::Orientation>(menuOrientation());
   const bool landscape =
       orientation == GfxRenderer::LandscapeClockwise || orientation == GfxRenderer::LandscapeCounterClockwise;
-  // Keep the front pair's Up/Down role on opposite-edge devices when rotated.
-  if (!deviceUsesHorizontalSideButtonsForMenus(gpio) && !landscape) return direction;
+  // Lac Thu Quan: upright, the front pair is always Left/Right and the side
+  // pair Up/Down, also on the X3 with its side buttons on opposite edges.
+  if (!landscape) return direction;
   switch (direction) {
     case Button::Left:
       return Button::Up;

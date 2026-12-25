@@ -11,6 +11,7 @@
 
 #include "RecentBooksStore.h"
 #include "activities/reader/BookReadingStats.h"
+#include "components/LogoCover.h"
 #include "components/TouchRegistry.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -33,9 +34,8 @@ void drawBar(const GfxRenderer& renderer, const int x, const int y, const int wi
   if (filled > 0) renderer.fillRect(x, y, filled, kBarHeight, true);
 }
 
-// The thumbnail is made at exactly this size, so nothing is scaled here. A book
-// whose thumbnail does not exist yet shows its title instead of an empty box.
-void drawCover(const GfxRenderer& renderer, const Rect& rect, const RecentBook& book, const int titleFont) {
+// The thumbnail is made at exactly this size, so nothing is scaled here.
+void drawCover(const GfxRenderer& renderer, const Rect& rect, const RecentBook& book, const bool withTitle) {
   bool drawn = false;
   if (!book.coverBmpPath.empty()) {
     const std::string path = UITheme::getCoverThumbPath(book.coverBmpPath, rect.width, rect.height, false);
@@ -49,16 +49,10 @@ void drawCover(const GfxRenderer& renderer, const Rect& rect, const RecentBook& 
       file.close();
     }
   }
-  renderer.drawRect(rect.x, rect.y, rect.width, rect.height, true);
-  if (drawn) return;
-
-  const int font = renderer.filenameFontId(titleFont);
-  const int lineHeight = renderer.getLineHeight(font);
-  const auto lines = renderer.wrappedText(font, book.title.c_str(), rect.width - 12, 4);
-  int y = rect.y + (rect.height - static_cast<int>(lines.size()) * lineHeight) / 2;
-  for (const auto& line : lines) {
-    renderer.drawText(font, rect.x + (rect.width - renderer.getTextWidth(font, line.c_str())) / 2, y, line.c_str());
-    y += lineHeight;
+  if (drawn) {
+    renderer.drawRect(rect.x, rect.y, rect.width, rect.height, true);
+  } else {
+    drawLogoCover(renderer, rect, withTitle ? book.title.c_str() : nullptr);
   }
 }
 
@@ -125,8 +119,8 @@ void ReadingDeskTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, con
   // Artwork: read from the SD card once, then restored from RAM while moving
   // the selection (when the snapshot fits).
   if (!coverRendered) {
-    drawCover(renderer, layout.cover, recentBooks[0], UI_12_FONT_ID);
-    for (int i = 1; i < count; ++i) drawCover(renderer, layout.small[i - 1], recentBooks[i], SMALL_FONT_ID);
+    drawCover(renderer, layout.cover, recentBooks[0], false);
+    for (int i = 1; i < count; ++i) drawCover(renderer, layout.small[i - 1], recentBooks[i], true);
     coverBufferStored = storeCoverBuffer();
     coverRendered = coverBufferStored;
   }

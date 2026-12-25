@@ -16,6 +16,7 @@
 #include "DeviceDashboardFonts.h"
 #include "RecentBooksStore.h"
 #include "activities/reader/BookReadingStats.h"
+#include "components/LogoCover.h"
 #include "components/TouchRegistry.h"
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
@@ -28,6 +29,12 @@ constexpr int kIcon = 32;
 constexpr int kBarHeight = 8;
 constexpr int kButtonHeight = 36;
 constexpr auto kBold = EpdFontFamily::BOLD;
+
+// The calendar is Vietnamese whatever the interface language is.
+constexpr char kWeekdays[] = "T2|T3|T4|T5|T6|T7|CN";
+constexpr char kWeekdayNames[] = "Thứ Hai|Thứ Ba|Thứ Tư|Thứ Năm|Thứ Sáu|Thứ Bảy|Chủ Nhật";
+constexpr char kLunarFormat[] = "%u/%u âm, năm %s %s";
+constexpr char kSetClock[] = "Ấn để cập nhật giờ";
 
 void drawCentered(const GfxRenderer& renderer, const int font, const int cx, const int y, const char* text,
                   const EpdFontFamily::Style style = EpdFontFamily::REGULAR, const bool black = true) {
@@ -79,10 +86,10 @@ void drawBook(GfxRenderer& renderer, const DeviceDashboardTheme::Layout& layout,
         file.close();
       }
     }
-    renderer.drawRect(cover.x, cover.y, cover.width, cover.height, true);
-    if (!drawn) {
-      drawLucideIcon(renderer, icon_dash_pages_32, cover.x + (cover.width - kIcon) / 2,
-                     cover.y + (cover.height - kIcon) / 2);
+    if (drawn) {
+      renderer.drawRect(cover.x, cover.y, cover.width, cover.height, true);
+    } else {
+      drawLogoCover(renderer, cover);
     }
     coverBufferStored = storeCoverBuffer();
     coverRendered = coverBufferStored;
@@ -147,17 +154,17 @@ void drawCalendar(const GfxRenderer& renderer, const Rect& box) {
   const bool hasMonth = date.isValid() && date.year >= 2025;
   if (data.timeIsLive) {
     char weekday[24];
-    listPart(tr(STR_DASH_WEEKDAY_NAMES), readingStatsDayOfWeekIndex(date), weekday, sizeof(weekday));
+    listPart(kWeekdayNames, readingStatsDayOfWeekIndex(date), weekday, sizeof(weekday));
     snprintf(text, sizeof(text), "%s, %u/%u/%u", weekday, date.day, date.month, date.year);
     drawFitted(renderer, UI_10_FONT_ID, cx, y, text, box.width, kBold);
     y += renderer.getLineHeight(UI_10_FONT_ID);
     const auto lunarDay = lunar::fromSolar(date.day, date.month, date.year);
-    snprintf(text, sizeof(text), tr(STR_DASH_LUNAR_FORMAT), static_cast<unsigned>(lunarDay.day),
+    snprintf(text, sizeof(text), kLunarFormat, static_cast<unsigned>(lunarDay.day),
              static_cast<unsigned>(lunarDay.month), lunar::yearStem(lunarDay.year), lunar::yearBranch(lunarDay.year));
     drawFitted(renderer, SMALL_FONT_ID, cx, y, text, box.width);
     y += renderer.getLineHeight(SMALL_FONT_ID) + 4;
   } else {
-    drawFitted(renderer, UI_10_FONT_ID, cx, y, tr(STR_DASH_SET_CLOCK), box.width, kBold);
+    drawFitted(renderer, UI_10_FONT_ID, cx, y, kSetClock, box.width, kBold);
     y += renderer.getLineHeight(UI_10_FONT_ID);
     if (hasMonth) {
       snprintf(text, sizeof(text), "%u/%u", date.month, date.year);
@@ -170,7 +177,7 @@ void drawCalendar(const GfxRenderer& renderer, const Rect& box) {
   const int x0 = box.x + 4;
   const int cell = (box.width - 8) / 7;
   for (int i = 0; i < 7; ++i) {
-    listPart(tr(STR_DASH_WEEKDAYS), i, text, sizeof(text));
+    listPart(kWeekdays, i, text, sizeof(text));
     drawCentered(renderer, SMALL_FONT_ID, x0 + cell * i + cell / 2, y, text);
   }
   y += renderer.getLineHeight(SMALL_FONT_ID) + 1;
@@ -255,7 +262,7 @@ void drawWeek(const GfxRenderer& renderer, const Rect& box) {
     }
     if (hasDate) {
       const int weekday = (readingStatsDayOfWeekIndex(data.now.date) + 1 + i) % 7;
-      listPart(tr(STR_DASH_WEEKDAYS), weekday, text, sizeof(text));
+      listPart(kWeekdays, weekday, text, sizeof(text));
       drawCentered(renderer, SMALL_FONT_ID, x + width / 2, labelY, text);
     }
   }

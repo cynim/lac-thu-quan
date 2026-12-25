@@ -129,6 +129,8 @@ class HomeActivity final : public Activity {
   void onSavedItemsOpen();
 
   int getMenuItemCount() const;
+  // Moves the selection by rows (side buttons) or within a row (front buttons).
+  void moveHomeSelection(bool vertical, int direction);
   bool storeCoverBuffer();    // Store frame buffer for cover image
   bool restoreCoverBuffer();  // Restore frame buffer from stored cover
   void freeCoverBuffer();     // Free the stored cover buffer

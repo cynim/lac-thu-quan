@@ -2237,7 +2237,7 @@ void SettingsActivity::render(RenderLock&&) {
 
   const auto confirmLabel =
       (!isFileBrowserView() && selectedSettingIndex == 0)
-          ? I18N.get(categoryNames[(selectedCategoryIndex + 1) % categoryCount])
+          ? tr(STR_NEXT_TAB)
           : (selectedSettingIndex > 0 &&
                      (currentSettingUsesOptionMenu((*currentSettings)[selectedSettingIndex - 1]) ||
                       (*currentSettings)[selectedSettingIndex - 1].type == SettingType::SUBMENU ||

@@ -580,6 +580,51 @@ int HomeActivity::getMenuItemCount() const {
   return count;
 }
 
+void HomeActivity::moveHomeSelection(const bool vertical, const int direction) {
+  const int total = getMenuItemCount();
+  if (total <= 0) return;
+
+  // The home as rows of items, from the top of the screen down.
+  struct Row {
+    int start;
+    int count;
+  };
+  std::array<Row, 24> rows{};
+  int rowCount = 0;
+  const auto addRow = [&](const int start, const int count) {
+    if (count > 0 && rowCount < static_cast<int>(rows.size())) rows[rowCount++] = {start, count};
+  };
+  const int books = getHomeMenuSelectionOffset(recentBooks);
+  if (isDeviceDashboardTheme()) {
+    addRow(0, books + 1);  // book and calendar, side by side
+    addRow(books + 1, total - books - 1);
+  } else if (isReadingDeskTheme()) {
+    addRow(0, std::min(1, books));
+    addRow(1, books - 1);
+    addRow(books, total - books);
+  } else {
+    addRow(0, books);
+    for (int i = books; i < total; ++i) addRow(i, 1);
+  }
+
+  int row = 0;
+  while (row + 1 < rowCount && selectorIndex >= rows[row].start + rows[row].count) ++row;
+  const int column = selectorIndex - rows[row].start;
+  if (vertical) {
+    const Row& from = rows[row];
+    const Row& to = rows[(row + direction + rowCount) % rowCount];
+    // Land under (or over) the item the selection comes from.
+    const int target = from.count > 1 ? (2 * column + 1) * to.count / (2 * from.count) : 0;
+    selectorIndex = to.start + std::clamp(target, 0, to.count - 1);
+  } else if (rows[row].count > 1) {
+    selectorIndex = rows[row].start + (column + direction + rows[row].count) % rows[row].count;
+  } else {
+    // Alone in its row: go on to the neighbour rather than do nothing.
+    selectorIndex = (selectorIndex + direction + total) % total;
+  }
+  requestUpdate();
+}
+
 void HomeActivity::loadRecentBooks(int maxBooks) {
   recentBooks.clear();
   const auto& books = RECENT_BOOKS.getBooks();
@@ -2321,15 +2366,12 @@ void HomeActivity::loop() {
       return;
     }
 
-    const int menuCount = getMenuItemCount();
-    buttonNavigator.onNext([this, menuCount] {
-      selectorIndex = ButtonNavigator::nextIndex(selectorIndex, menuCount);
-      requestUpdate();
-    });
-    buttonNavigator.onPrevious([this, menuCount] {
-      selectorIndex = ButtonNavigator::previousIndex(selectorIndex, menuCount);
-      requestUpdate();
-    });
+    // Front buttons go left and right, the two side buttons up and down.
+    using Button = MappedInputManager::Button;
+    buttonNavigator.onPressAndContinuous({Button::Left, Button::Left}, [this] { moveHomeSelection(false, -1); });
+    buttonNavigator.onPressAndContinuous({Button::Right, Button::Right}, [this] { moveHomeSelection(false, 1); });
+    buttonNavigator.onPressAndContinuous({Button::Up, Button::Up}, [this] { moveHomeSelection(true, -1); });
+    buttonNavigator.onPressAndContinuous({Button::Down, Button::Down}, [this] { moveHomeSelection(true, 1); });
   }
 
   if (getHighlightedBookIndex() != previousHighlightedBookIdx) {
@@ -2632,9 +2674,7 @@ void HomeActivity::render(RenderLock&&) {
       [&menuItems](int index) { return menuItems[index].icon; });
 
   const char* readLabel = recentBooks.empty() ? "" : tr(STR_READ);
-  const auto labels = isCarouselTheme
-                          ? mappedInput.mapLabels(readLabel, tr(STR_SELECT), tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT))
-                          : mappedInput.mapLabels(readLabel, tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
+  const auto labels = mappedInput.mapLabels(readLabel, tr(STR_SELECT), tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   displayHomeBuffer();

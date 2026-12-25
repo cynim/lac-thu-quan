@@ -27,6 +27,7 @@
 #include "activities/reader/GlobalReadingStats.h"
 #include "activities/reader/ReadingStatsUtils.h"
 #include "components/TouchRegistry.h"
+#include "components/LogoCover.h"
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
 #include "components/icons/afternoon.h"
@@ -172,24 +173,8 @@ void drawMissingBookCover(const GfxRenderer& renderer, const Rect& coverRect, co
                            Color::White);
   renderer.drawRoundedRect(coverRect.x, coverRect.y, coverRect.width, coverRect.height, 1, kCoverCornerRadius, true);
 
-  constexpr int iconSize = 32;
-  drawLucideIcon(renderer, icon_book_open_32, coverRect.x + (coverRect.width - iconSize) / 2, coverRect.y + 36);
-
-  constexpr int textPadding = 14;
-  const int textW = coverRect.width - textPadding * 2;
-  const char* title = book.title.empty() ? book.path.c_str() : book.title.c_str();
-  const int lineH = renderer.getLineHeight(renderer.filenameFontId(UI_12_FONT_ID));
-  const int maxLines = std::max(0, std::min(4, (coverRect.height - 88) / lineH));
-  if (maxLines == 0) return;
-  auto titleLines =
-      renderer.wrappedText(renderer.filenameFontId(UI_12_FONT_ID), title, textW, maxLines, EpdFontFamily::BOLD);
-  int textY = coverRect.y + std::max(80, (coverRect.height - static_cast<int>(titleLines.size()) * lineH) / 2);
-  for (const auto& line : titleLines) {
-    const int lineW = renderer.getTextWidth(renderer.filenameFontId(UI_12_FONT_ID), line.c_str(), EpdFontFamily::BOLD);
-    renderer.drawText(renderer.filenameFontId(UI_12_FONT_ID), coverRect.x + (coverRect.width - lineW) / 2, textY,
-                      line.c_str(), true, EpdFontFamily::BOLD);
-    textY += lineH;
-  }
+  drawLogoCover(renderer, Rect{coverRect.x + 6, coverRect.y + 6, coverRect.width - 12, coverRect.height - 12},
+                book.title.empty() ? book.path.c_str() : book.title.c_str(), false);
 }
 
 void drawBookCover(const GfxRenderer& renderer, const Rect& coverRect, const RecentBook& book,

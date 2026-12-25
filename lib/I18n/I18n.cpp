@@ -88,6 +88,13 @@ void I18n::begin(const char* preferredCode, uint64_t generation) {
   begun_ = true;
   if (!preferredCode || std::strcmp(preferredCode, "EN") == 0) return;
   selectBuiltin(languageFromCode(preferredCode));
+  // A language compiled into this firmware always matches its texts. A pack
+  // installed by an earlier firmware does not have the newer ones, which would
+  // then appear in English in the middle of the chosen language.
+  if (std::strcmp(active_.code, preferredCode) == 0) {
+    LOG_INF("LANG", "Using built-in %s", active_.code);
+    return;
+  }
   LOG_INF("LANG", "Built-in fallback %s", active_.code);
   const uint64_t start = microseconds();
   if (!flash_.begin()) {
