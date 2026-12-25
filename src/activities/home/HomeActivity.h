@@ -95,6 +95,13 @@ class HomeActivity final : public Activity {
   std::string deskChapterTitle;
   bool deskDetailsLoaded = false;
   void loadDeskDetails();
+  // Device dashboard.
+  unsigned long dashClockCheckedAtMs = 0;
+  bool cardSpaceDue = false;
+  void loadDeviceDashboard();
+  void refreshDashboardClock();
+  void refreshCardSpace();
+  void onClockSyncOpen();
 
   uint8_t* carouselFrames[kCarouselFrameCount] = {};
   bool carouselFramesReady = false;

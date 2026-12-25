@@ -224,6 +224,7 @@ bool ButtonRemapActivity::usesLyraValueBadge() const {
     case CrossPointSettings::UI_THEME::LYRA_CAROUSEL:
     case CrossPointSettings::UI_THEME::MINIMAL:
     case CrossPointSettings::UI_THEME::READING_DESK:
+    case CrossPointSettings::UI_THEME::DEVICE_DASHBOARD:
       return true;
     default:
       return false;

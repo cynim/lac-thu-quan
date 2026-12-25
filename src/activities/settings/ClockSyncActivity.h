@@ -8,8 +8,10 @@
 // normal WiFi selection flow first.
 class ClockSyncActivity final : public Activity {
  public:
-  explicit ClockSyncActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
-      : Activity("ClockSync", renderer, mappedInput) {}
+  // closeWhenDone: return to the caller shortly after a successful sync instead
+  // of waiting for Back (the calendar of the device dashboard).
+  explicit ClockSyncActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, const bool closeWhenDone = false)
+      : Activity("ClockSync", renderer, mappedInput), closeWhenDone(closeWhenDone) {}
 
   void onEnter() override;
   void onExit() override;
@@ -23,6 +25,8 @@ class ClockSyncActivity final : public Activity {
   ScreenTransitionRefresh screenTransitionRefresh;
   char syncedTime[16] = {0};
   bool shouldTearDownWifiOnExit = false;
+  const bool closeWhenDone;
+  unsigned long succeededAtMs = 0;
 
   void runSync();
   void launchWifiSelection();

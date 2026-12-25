@@ -1,17 +1,23 @@
 #include "HomeActivity.h"
 
 #include <Bitmap.h>
+#include <CrossInkHalFrontlight.h>
 #include <Epub.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
+#include <HalClock.h>
 #include <HalDisplay.h>
+#include <HalPowerManager.h>
 #include <HalStorage.h>
 #include <I18n.h>
 #include <ImageToneProfile.h>
+#include <LibraryBuilder.h>
+#include <LibraryIndexFile.h>
 #include <LibraryScanPolicy.h>
 #include <Memory.h>
 #include <MemoryBudget.h>
 #include <Serialization.h>
+#include <TrustedTime.h>
 #include <Utf8.h>
 #include <Xtc.h>
 
@@ -27,7 +33,9 @@
 #include "../reader/BookReadingStats.h"
 #include "../reader/BookStatsActivity.h"
 #include "../reader/BookStatsTracking.h"
+#include "../reader/DailyReadingStats.h"
 #include "../reader/EpubReaderUtils.h"
+#include "../reader/ReadingStatsUtils.h"
 #include "BookActions.h"
 #include "BookmarkStore.h"
 #include "ClippingStore.h"
@@ -39,10 +47,13 @@
 #include "RecentBookProgress.h"
 #include "RecentBooksStore.h"
 #include "SavedItemsHomeActivity.h"
+#include "WifiCredentialStore.h"
+#include "activities/settings/ClockSyncActivity.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "components/UITheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/desk/ReadingDeskTheme.h"
+#include "components/themes/device/DeviceDashboardTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
 #include "fontIds.h"
@@ -68,6 +79,7 @@ enum class HomeMenuAction {
   Bookmarks,
   FileTransfer,
   Settings,
+  SyncClock,
 };
 
 struct HomeMenuEntry {
@@ -77,7 +89,7 @@ struct HomeMenuEntry {
 };
 
 struct HomeMenuEntries {
-  static constexpr int kCapacity = 8;
+  static constexpr int kCapacity = 9;
   std::array<HomeMenuEntry, kCapacity> entries{};
   int count = 0;
 
@@ -291,6 +303,10 @@ HomeMenuEntries buildSelectableHomeMenuItems(bool hasPlugins, bool hasReadingSta
   if (includeContinueReading) {
     items.push({tr(STR_CONTINUE_READING), Book, HomeMenuAction::ContinueReading});
   }
+  // The calendar of the device dashboard is an item of its own.
+  if (SETTINGS.uiTheme == CrossPointSettings::UI_THEME::DEVICE_DASHBOARD) {
+    items.push({tr(STR_CLOCK_SYNC_NOW), UIIcon::Wifi, HomeMenuAction::SyncClock});
+  }
   appendHomeMenuItems(items, hasPlugins, hasReadingStats, hasBookmarks, hasClippings);
   return items;
 }
@@ -332,6 +348,10 @@ bool isDashboardTheme() {
 
 bool isReadingDeskTheme() {
   return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::READING_DESK;
+}
+
+bool isDeviceDashboardTheme() {
+  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::DEVICE_DASHBOARD;
 }
 
 bool usesMinimalHomeInteraction() { return isMinimalTheme() || isDashboardTheme(); }
@@ -549,6 +569,7 @@ int HomeActivity::getMenuItemCount() const {
   } else if (metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
     count++;  // Continue Reading menu item
   }
+  if (isDeviceDashboardTheme()) count++;  // calendar
   if (hasPlugins) count++;
   if (hasReadingStats) {
     count++;
@@ -676,7 +697,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   Rect popupRect;
   // Every thumbnail generation path shows progress before its ZIP/image work.
   auto showLoadingProgress = [&](const int value) {
-    if (isReadingDeskTheme()) {
+    if (isReadingDeskTheme() || isDeviceDashboardTheme()) {
       // Home already shows every title; the covers appear together when they are
       // ready. The popup would cost two more panel refreshes per book.
       if (coverBuffer) {
@@ -704,13 +725,18 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
       static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::LYRA_CAROUSEL;
   const bool isMinimal = isMinimalTheme();
   const bool isDashboard = isDashboardTheme();
-  const bool isDesk = isReadingDeskTheme();
+  const bool isDevice = isDeviceDashboardTheme();
+  const bool isDesk = isReadingDeskTheme() || isDevice;
   // The two sizes made together from one read of the source image.
   int centerW = LyraCarouselTheme::kCenterThumbW;
   int centerH = LyraCarouselTheme::kCenterThumbH;
   int sideW = LyraCarouselTheme::kSideCoverW;
   int sideH = LyraCarouselTheme::kSideCoverH;
-  if (isDesk) {
+  if (isDevice) {
+    const Rect cover = DeviceDashboardTheme::layoutFor(renderer).cover;
+    centerW = sideW = cover.width;
+    centerH = sideH = cover.height;
+  } else if (isDesk) {
     const auto desk = ReadingDeskTheme::layoutFor(renderer);
     centerW = desk.cover.width;
     centerH = desk.cover.height;
@@ -742,11 +768,13 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
         const bool hadSideThumb = Storage.exists(sidePath.c_str());
         // The desk shows only its first book large. Every other book was first
         // once, so its small cover is normally there already.
+        // The device dashboard has one cover, in one size.
+        if (isDevice && bookIdx > 0) break;
         const bool needsCenter = !isDesk || bookIdx == 0;
         const bool centerMissing = needsCenter && (!hadCenterThumb || thumbWantsGrayCopy(book, centerPath));
-        const bool sideMissing = !hadSideThumb || thumbWantsGrayCopy(book, sidePath);
+        const bool sideMissing = !isDevice && (!hadSideThumb || thumbWantsGrayCopy(book, sidePath));
         // A thumbnail made again only for its gray copy stays in use if that fails.
-        const bool hadThumbs = (hadCenterThumb || !needsCenter) && hadSideThumb;
+        const bool hadThumbs = (hadCenterThumb || !needsCenter) && (hadSideThumb || isDevice);
         // Generated at panel pixels, the size the two paths above are named by.
         const int centerPixelW = UITheme::coverThumbPixels(centerW);
         const int centerPixelH = UITheme::coverThumbPixels(centerH);
@@ -1015,6 +1043,7 @@ void HomeActivity::showNextRecentBookOnHome() {
   }
 
   heldCoverIndex = -1;
+  deskDetailsLoaded = false;
   std::rotate(recentBooks.begin(), recentBooks.begin() + 1, recentBooks.end());
   selectorIndex = 0;
   lastCarouselBookIndex = 0;
@@ -1109,6 +1138,7 @@ void HomeActivity::loadDeskDetails() {
   if (deskDetailsLoaded) return;
   deskDetailsLoaded = true;
   loadAllBookStats();
+  if (isDeviceDashboardTheme()) loadDeviceDashboard();
   std::array<float, ReadingDeskTheme::kBookCount> percent;
   percent.fill(-1.0f);
   const int count = std::min<int>(recentBooks.size(), ReadingDeskTheme::kBookCount);
@@ -1118,6 +1148,112 @@ void HomeActivity::loadDeskDetails() {
   if (count > 0 && FsHelpers::hasEpubExtension(recentBooks[0].path)) {
     deskChapterTitle = loadEpubHighlightedChapterTitle(recentBooks[0]);
   }
+}
+
+namespace {
+// Free space of a large FAT32 card takes seconds to count, so the last figure
+// is kept in a file and counted again once a day or after setting the clock.
+constexpr const char* kCardSpacePath = "/.crosspoint/dashboard_card.bin";
+constexpr uint32_t kCardSpaceMagic = 0x3151544C;  // "LTQ1"
+struct CardSpaceRecord {
+  uint32_t magic = 0;
+  uint32_t day = 0;
+  uint64_t usedBytes = 0;
+  uint64_t totalBytes = 0;
+};
+
+// False without a clock that can be trusted. `out` then still holds the last
+// known date, if there is one.
+bool dashboardTime(ReadingStatsDateTime& out) {
+  if (!getCurrentLocalDailyReadingDateTime(out)) return false;
+#ifdef SIMULATOR
+  return getenv("LTQ_NO_CLOCK") == nullptr;
+#else
+  if (out.date.year < 2025) return false;
+  if (halClock.isAvailable()) return SETTINGS.clockDateHasBeenSynced != 0;
+  return trustedtime::wallNow() != 0;
+#endif
+}
+}  // namespace
+
+void HomeActivity::refreshDashboardClock() {
+  auto& data = DeviceDashboardTheme::data();
+  data.timeIsLive = dashboardTime(data.now);
+  data.batteryPercent = static_cast<uint8_t>(std::min<uint16_t>(100, powerManager.getBatteryPercentage()));
+  dashClockCheckedAtMs = millis();
+}
+
+void HomeActivity::loadDeviceDashboard() {
+  auto& data = DeviceDashboardTheme::data();
+  refreshDashboardClock();
+  const bool hasBook = !recentBooks.empty();
+  data.bookPercent = hasBook ? cachedBookProgress[0] : -1.0f;
+  data.bookSecondsLeft = hasBook ? cachedBookStats[0].estimatedTimeLeftSeconds : 0;
+
+  const uint32_t today = data.now.date.isValid() ? readingStatsDayIndex(data.now.date) : 0;
+  data.daySeconds.fill(0);
+  for (uint32_t i = 0; today >= 7 && i < 7; ++i) {
+    uint32_t seconds = 0;
+    if (DailyReadingStats::secondsFor(today - 6 + i, seconds)) data.daySeconds[i] = seconds;
+  }
+  data.streakDays = data.now.date.isValid() ? globalStats.currentReadingStreak(&data.now.date) : 0;
+  data.finishedBooks = globalStats.completedBooks;
+  data.totalReadingSeconds = globalStats.totalReadingSeconds;
+  data.pagesTurned = globalStats.totalPagesTurned;
+
+  data.libraryBooks = -1;
+  if (Storage.exists(library::libraryIndexPath())) {
+    auto index = makeUniqueNoThrow<library::LibraryIndexFile>();
+    if (index && index->open(library::libraryIndexPath())) data.libraryBooks = index->bookCount();
+  }
+  data.hasLight = Frontlight.present();
+  data.lightOn = data.hasLight && Frontlight.isOn();
+  data.lightPercent = data.hasLight ? Frontlight.brightness() : 0;
+  data.network = WIFI_STORE.getLastConnectedSsid();
+
+  CardSpaceRecord record;
+  HalFile file;
+  if (Storage.exists(kCardSpacePath) && Storage.openFileForRead("HOME", kCardSpacePath, file)) {
+    if (file.read(&record, sizeof(record)) != static_cast<int>(sizeof(record))) record = {};
+    file.close();
+  }
+  data.cardTotalBytes = Storage.totalBytes();
+  data.cardKnown = record.magic == kCardSpaceMagic && record.totalBytes == data.cardTotalBytes;
+  data.cardUsedBytes = record.usedBytes;
+  if (!data.cardKnown || (data.timeIsLive && record.day != today)) cardSpaceDue = true;
+}
+
+void HomeActivity::refreshCardSpace() {
+  cardSpaceDue = false;
+  auto& data = DeviceDashboardTheme::data();
+  CardSpaceRecord record;
+  record.magic = kCardSpaceMagic;
+  record.day = data.now.date.isValid() ? readingStatsDayIndex(data.now.date) : 0;
+  record.usedBytes = Storage.usedBytes();
+  record.totalBytes = Storage.totalBytes();
+  if (record.totalBytes == 0) return;
+  const bool changed = !data.cardKnown || data.cardUsedBytes / 100000000ULL != record.usedBytes / 100000000ULL;
+  data.cardKnown = true;
+  data.cardUsedBytes = record.usedBytes;
+  data.cardTotalBytes = record.totalBytes;
+  HalFile file;
+  if (Storage.openFileForWrite("HOME", kCardSpacePath, file)) {
+    file.write(&record, sizeof(record));
+    file.close();
+  }
+  if (changed) requestUpdate();
+}
+
+void HomeActivity::onClockSyncOpen() {
+  // Joining Wi-Fi needs the memory more than the cover snapshot does.
+  freeCoverBuffer();
+  coverRendered = false;
+  startActivityForResult(std::make_unique<ClockSyncActivity>(renderer, mappedInput, /*closeWhenDone=*/true),
+                         [this](const ActivityResult&) {
+                           deskDetailsLoaded = false;
+                           cardSpaceDue = true;
+                           requestUpdate();
+                         });
 }
 
 void HomeActivity::updateHighlightedBookContext(const bool allowChapterTitleRead) {
@@ -1905,6 +2041,17 @@ void HomeActivity::loop() {
     backPressSeen = true;
   }
 
+  // The dashboard clock moves on while the reader is awake on Home.
+  if (isDeviceDashboardTheme() && deskDetailsLoaded && millis() - dashClockCheckedAtMs >= 5000) {
+    dashClockCheckedAtMs = millis();
+    ReadingStatsDateTime now;
+    const auto& shown = DeviceDashboardTheme::data();
+    if (dashboardTime(now) != shown.timeIsLive || (shown.timeIsLive && now.minute != shown.now.minute)) {
+      if (now.date.day != shown.now.date.day) deskDetailsLoaded = false;
+      requestUpdate();
+    }
+  }
+
   // Minimal and Dashboard already returned through their dedicated home
   // interaction path above. On other themes, Back opens the most recent book.
   // Requiring a press observed on Home ignores the stale release that can
@@ -1940,6 +2087,9 @@ void HomeActivity::loop() {
         break;
       case HomeMenuAction::Settings:
         onSettingsOpen();
+        break;
+      case HomeMenuAction::SyncClock:
+        onClockSyncOpen();
         break;
     }
   };
@@ -2435,7 +2585,8 @@ void HomeActivity::render(RenderLock&&) {
     homeCoverTileHeight = std::clamp(maxCoverHeight, 0, metrics.homeCoverTileHeight);
   }
 
-  GUI.drawHeader(renderer, UITheme::getHeaderRect(renderer, metrics.homeTopPadding),
+  if (!isDeviceDashboardTheme())  // it shows the clock and the battery itself
+    GUI.drawHeader(renderer, UITheme::getHeaderRect(renderer, metrics.homeTopPadding),
                  metrics.homeContinueReadingInMenu && !recentBooks.empty() ? recentBooks[0].title.c_str() : nullptr,
                  nullptr, false, true, true);
 
@@ -2449,13 +2600,22 @@ void HomeActivity::render(RenderLock&&) {
   if (isReadingDeskTheme()) {
     loadDeskDetails();
     homeCoverTileHeight = coverRectH = ReadingDeskTheme::layoutFor(renderer).area.height;
+  } else if (isDeviceDashboardTheme()) {
+    loadDeskDetails();
+    refreshDashboardClock();
+    // Only the cover comes from the card; the snapshot holds nothing else.
+    const Rect cover = DeviceDashboardTheme::layoutFor(renderer).cover;
+    coverRectX = cover.x;
+    coverRectY = cover.y;
+    coverRectW = cover.width;
+    coverRectH = cover.height;
   }
 
   GUI.drawRecentBookCover(renderer, Rect{safe.x, homeTop, safe.width, homeCoverTileHeight}, recentBooks, selectorIndex,
                           coverRendered, coverBufferStored, bufferRestored,
                           std::bind(&HomeActivity::storeCoverBuffer, this),
                           hasAnyBookStats(currentBookStats) ? &currentBookStats : nullptr, currentBookProgressPercent,
-                          &globalStats, isReadingDeskTheme() ? deskChapterTitle.c_str() : nullptr);
+                          &globalStats, deskDetailsLoaded ? deskChapterTitle.c_str() : nullptr);
 
   const int menuStartY = homeTop + homeCoverTileHeight + metrics.homeMenuTopOffset;
   const int menuEndY = safe.y + safe.height;
@@ -2486,6 +2646,8 @@ void HomeActivity::render(RenderLock&&) {
     recentsLoading = true;
     loadRecentCovers(metrics.homeCoverHeight);
   }
+
+  if (cardSpaceDue) refreshCardSpace();
 
   if (carouselWarmupPending && !carouselFramesReady) {
     // Resolve any missing cover thumbs first, then warm the carousel snapshot.

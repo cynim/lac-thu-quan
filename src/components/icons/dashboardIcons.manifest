@@ -1,0 +1,13 @@
+# Manifest for src/components/icons/dashboardIcons.h, regenerate with:
+#   python3 scripts/generate_icons.py --library lucide \
+#     --manifest src/components/icons/dashboardIcons.manifest \
+#     --sizes 32 --out src/components/icons/dashboardIcons.h
+dash-flame = flame
+dash-finished = book-check
+dash-books = library
+dash-total = hourglass
+dash-light = sun
+dash-pages = book-open
+dash-network = wifi
+dash-battery = battery-medium
+dash-card = hard-drive

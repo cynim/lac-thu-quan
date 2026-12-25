@@ -34,3 +34,15 @@ gen bitter_ui_15_regular_2bit 15 500 Regular 500 --2bit
 gen bitter_ui_15_bold_2bit 15 800 Bold 800 --2bit
 gen bitter_ui_18_regular_2bit 18 500 Regular 500 --2bit
 gen bitter_ui_18_bold_2bit 18 800 Bold 800 --2bit
+# Digits of the device dashboard: the clock (24 pt) and the lunar days (6 pt),
+# and the same at the 1.5x drawn size.
+digits() {
+  local n=$1 z=$2 w=$3; shift 3
+  python3 fontconvert.py "$n" "$z" $SRC/Bitter/Bitter-UI-$w.ttf --no-default-intervals \
+    --additional-intervals 0x002D,0x003A "$@" > ../builtinFonts/$n.h
+  echo "$n"
+}
+digits bitter_ui_clock_24 24 800 --force-autohint --mono-cutoff 6
+digits bitter_ui_lunar_6 6 600 --force-autohint --mono-cutoff 6 --mono-primary
+digits bitter_ui_clock_36_2bit 36 800 --2bit
+digits bitter_ui_lunar_9_2bit 9 600 --2bit

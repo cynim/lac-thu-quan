@@ -381,7 +381,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     DASHBOARD = 6,
     COVER_GRID = 7,
     READING_DESK = 8,
-    UI_THEME_COUNT = 9
+    DEVICE_DASHBOARD = 9,
+    UI_THEME_COUNT = 10
   };
   enum RECENT_BOOKS_VIEW { RECENT_BOOKS_LIST = 0, RECENT_BOOKS_GRID = 1, RECENT_BOOKS_VIEW_COUNT };
 
@@ -510,7 +511,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Clock UTC offset in quarter-hour steps, biased by 48 so it fits in uint8_t.
   // Value 48 = UTC+0, 0 = UTC-12:00, 104 = UTC+14:00.
   // Quarter-hour granularity supports oddball zones like Nepal (+5:45) and Chatham (+12:45).
-  uint8_t clockUtcOffsetQ = 48;
+  uint8_t clockUtcOffsetQ = 76;  // Personal build: UTC+7
   // Clock display format: 0 = 24-hour, 1 = 12-hour
   uint8_t clockFormat = 0;
   // Date display format. Values match HalClock::DateFormat; 0 preserves the existing "Jan 01, 2026" default.

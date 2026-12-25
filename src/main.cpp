@@ -131,6 +131,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include "activities/settings/OtaUpdateActivity.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
 #include "components/UITheme.h"
+#include "components/themes/device/DeviceDashboardFonts.h"
 #include "components/icons/hiResIcons.h"
 #include "components/icons/tablerFilledIcons.h"
 #include "fontIds.h"
@@ -284,6 +285,10 @@ EpdFontFamily bitter16FontFamily(&bitter16RegularFont, &bitter16BoldFont, &bitte
 #include <builtinFonts/bitter_ui_18_bold_2bit.h>
 #include <builtinFonts/bitter_ui_18_regular_2bit.h>
 #include <builtinFonts/bitter_ui_8_regular.h>
+#include <builtinFonts/bitter_ui_clock_24.h>
+#include <builtinFonts/bitter_ui_clock_36_2bit.h>
+#include <builtinFonts/bitter_ui_lunar_6.h>
+#include <builtinFonts/bitter_ui_lunar_9_2bit.h>
 #include <builtinFonts/bitter_ui_8_regular_2bit.h>
 #ifdef SIMULATOR
 // The simulator's board profiles carry no UI scale.
@@ -316,6 +321,11 @@ EpdFont ui12BoldFont(kNativeUiFaces ? &bitter_ui_18_bold_2bit
                      : kScaledUi ? &bitter_ui_12_bold_2bit
                                  : &bitter_ui_12_bold);
 EpdFontFamily ui12FontFamily(&ui12RegularFont, &ui12BoldFont, nullptr, nullptr, &uiSymbols10Font);
+
+EpdFont dashClockFont(kNativeUiFaces ? &bitter_ui_clock_36_2bit : &bitter_ui_clock_24);
+EpdFontFamily dashClockFontFamily(&dashClockFont);
+EpdFont dashLunarFont(kNativeUiFaces ? &bitter_ui_lunar_9_2bit : &bitter_ui_lunar_6);
+EpdFontFamily dashLunarFontFamily(&dashLunarFont);
 
 const char* resetReasonName(const esp_reset_reason_t reason) {
   switch (reason) {
@@ -1598,6 +1608,8 @@ void setupDisplayAndFonts(const bool seamless, const bool loadReaderResources, b
     renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
     renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
   }
+  renderer.insertFont(DASH_CLOCK_FONT_ID, dashClockFontFamily);
+  renderer.insertFont(DASH_LUNAR_FONT_ID, dashLunarFontFamily);
   if (builtInUiOnly) return;  // Recovery must not open SD fonts, caches or other private data.
 
   // Initialize font decompressor for compressed reader fonts
@@ -1992,6 +2004,8 @@ void setup() {
   // Apply brightness and wake policy only after the saved settings are loaded.
   Frontlight.initializeHardware();
   SETTINGS.loadFromFile();
+  // Personal build for Vietnam: a clock offset that was never set (UTC+0) is +7.
+  if (SETTINGS.clockUtcOffsetQ == 48) SETTINGS.clockUtcOffsetQ = 76;
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
   HalPanelVcom::setMv(SETTINGS.panelVcomTargetMv());
   // The factory's panel record is read once, in the background (the Bluetooth

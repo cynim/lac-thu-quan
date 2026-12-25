@@ -13,6 +13,7 @@
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 #include "activities/network/WifiSelectionActivity.h"
+#include "activities/reader/ReadingStatsUtils.h"
 #include "components/TouchHeaderBackButton.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -67,7 +68,12 @@ void ClockSyncActivity::runSync() {
     return;
   }
 
+#ifdef SIMULATOR
   const bool ok = halClock.syncFromNTP();
+#else
+  // The X4 has no clock chip: its system clock runs until the next sleep.
+  const bool ok = halClock.isAvailable() ? halClock.syncFromNTP() : halClock.syncSystemTimeFromNTP();
+#endif
   trustedtime::note();
   trustedtime::startSync();
   if (!ok) {
@@ -82,8 +88,12 @@ void ClockSyncActivity::runSync() {
   SETTINGS.saveToFile();
 
   // Read the freshly synced time back for the user-facing confirmation.
+  succeededAtMs = millis();
   char buf[9];
-  if (halClock.formatTime(buf, sizeof(buf), SETTINGS.clockUtcOffsetQ, SETTINGS.clockFormat == 1)) {
+  ReadingStatsDateTime local;
+  if (!halClock.isAvailable() && getCurrentLocalDailyReadingDateTime(local)) {
+    snprintf(syncedTime, sizeof(syncedTime), "%02u:%02u", local.hour, local.minute);
+  } else if (halClock.formatTime(buf, sizeof(buf), SETTINGS.clockUtcOffsetQ, SETTINGS.clockFormat == 1)) {
     snprintf(syncedTime, sizeof(syncedTime), "%s", buf);
   }
   state = SUCCESS;
@@ -96,6 +106,11 @@ void ClockSyncActivity::loop() {
     // requestUpdateAndWait below forces the render before we block on WiFi.
     requestUpdateAndWait();
     runSync();
+    return;
+  }
+
+  if (closeWhenDone && state == SUCCESS && millis() - succeededAtMs >= 1500) {
+    finish();
     return;
   }
 

@@ -23,6 +23,7 @@
 #include "components/themes/BaseTheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/desk/ReadingDeskTheme.h"
+#include "components/themes/device/DeviceDashboardTheme.h"
 #include "components/themes/lyra/Lyra3CoversTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/lyra/LyraTheme.h"
@@ -83,13 +84,14 @@ UITheme::UITheme() : currentMetrics(&LyraMetrics::values), currentTheme(std::mak
 }
 
 void UITheme::reload() {
-  // Lac Thu Quan keeps four homes. A reader set to one that was taken out (or a
+  // Lac Thu Quan keeps five homes. A reader set to one that was taken out (or a
   // settings file from the official firmware) moves to the three-cover home.
   switch (SETTINGS.uiTheme) {
     case CrossPointSettings::UI_THEME::LYRA_3_COVERS:
     case CrossPointSettings::UI_THEME::ROUNDEDRAFF:
     case CrossPointSettings::UI_THEME::DASHBOARD:
     case CrossPointSettings::UI_THEME::READING_DESK:
+    case CrossPointSettings::UI_THEME::DEVICE_DASHBOARD:
       break;
     default:
       SETTINGS.uiTheme = CrossPointSettings::UI_THEME::LYRA_3_COVERS;
@@ -132,6 +134,11 @@ void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
       LOG_DBG("UI", "Using Reading Desk theme");
       currentTheme = std::make_unique<ReadingDeskTheme>();
       currentMetrics = &ReadingDeskMetrics::values;
+      break;
+    case CrossPointSettings::UI_THEME::DEVICE_DASHBOARD:
+      LOG_DBG("UI", "Using Device Dashboard theme");
+      currentTheme = std::make_unique<DeviceDashboardTheme>();
+      currentMetrics = &DeviceDashboardMetrics::values;
       break;
     case CrossPointSettings::UI_THEME::LYRA_3_COVERS:
     default:
