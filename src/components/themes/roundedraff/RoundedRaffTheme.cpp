@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "RecentBooksStore.h"
+#include "components/NavHint.h"
 #include "components/LogoCover.h"
 #include "components/TouchRegistry.h"
 #include "components/UITheme.h"
@@ -429,11 +430,13 @@ void RoundedRaffTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, 
     TouchRegistry::getInstance().add(Rect{leftGroupX, outlineY, groupWidth / 2, hintHeight}, HalGPIO::BTN_BACK,
                                      TouchRegistry::Button);
   }
-  const std::string backLabel = backDisabled ? "" : std::string(leftOuterLabel);
+  // Two labels share a group, each with its own half of it.
+  constexpr int kHintRoom = 16 + 4;
+  const NavHint backLabel = fitNavHint(renderer, kGuideFontId, leftOuterLabel, groupWidth / 2 - kHintRoom);
   // Callers should provide the button labels. If a label is not specified, it should render empty.
-  const std::string selectText = (leftInnerLabel && leftInnerLabel[0] != '\0') ? std::string(leftInnerLabel) : "";
-  const std::string upText = (rightInnerLabel && rightInnerLabel[0] != '\0') ? std::string(rightInnerLabel) : "";
-  const std::string downText = (rightOuterLabel && rightOuterLabel[0] != '\0') ? std::string(rightOuterLabel) : "";
+  const NavHint selectText = fitNavHint(renderer, kGuideFontId, leftInnerLabel, groupWidth / 2 - kHintRoom);
+  const NavHint upText = fitNavHint(renderer, kGuideFontId, rightInnerLabel, groupWidth / 2 - kHintRoom);
+  const NavHint downText = fitNavHint(renderer, kGuideFontId, rightOuterLabel, groupWidth / 2 - kHintRoom);
   if (!selectText.empty()) {
     TouchRegistry::getInstance().add(
         Rect{leftGroupX + groupWidth / 2, outlineY, groupWidth - groupWidth / 2, hintHeight}, HalGPIO::BTN_CONFIRM,
@@ -472,9 +475,9 @@ void RoundedRaffTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, 
   drawGroupedHints(leftGroupX, leftOuterLabel, leftInnerLabel);
   drawGroupedHints(rightGroupX, rightInnerLabel, rightOuterLabel);
 
-  const int selectWidth = renderer.getTextWidth(kGuideFontId, selectText.c_str(), EpdFontFamily::REGULAR);
-  const int upWidth = renderer.getTextWidth(kGuideFontId, upText.c_str(), EpdFontFamily::REGULAR);
-  const int downWidth = renderer.getTextWidth(kGuideFontId, downText.c_str(), EpdFontFamily::REGULAR);
+  const int selectWidth = selectText.width(renderer, kGuideFontId);
+  const int upWidth = upText.width(renderer, kGuideFontId);
+  const int downWidth = downText.width(renderer, kGuideFontId);
   constexpr int innerEdgePadding = 16;
 
   const int backX = leftGroupX + innerEdgePadding;
@@ -489,12 +492,12 @@ void RoundedRaffTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, 
   const int textY = (invertText ? bottomMargin : outlineY) + (hintHeight - renderer.getLineHeight(kGuideFontId)) / 2;
 
   if (!backDisabled) {
-    renderer.drawText(kGuideFontId, backX, textY, backLabel.c_str(), true, EpdFontFamily::REGULAR);
+    backLabel.draw(renderer, kGuideFontId, backX, textY);
   }
-  renderer.drawText(kGuideFontId, selectX, textY, selectText.c_str(), true, EpdFontFamily::REGULAR);
+  selectText.draw(renderer, kGuideFontId, selectX, textY);
 
-  renderer.drawText(kGuideFontId, upX, textY, upText.c_str(), true, EpdFontFamily::REGULAR);
-  renderer.drawText(kGuideFontId, downX, textY, downText.c_str(), true, EpdFontFamily::REGULAR);
+  upText.draw(renderer, kGuideFontId, upX, textY);
+  downText.draw(renderer, kGuideFontId, downX, textY);
 
   renderer.setOrientation(origOrientation);
 }

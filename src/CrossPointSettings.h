@@ -631,7 +631,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t legacySdFontSizeStep = UINT8_MAX;
   uint8_t sdFontSizeRange = SD_FONT_RANGE_TINY;
   uint8_t lineSpacing = NORMAL;  // migration only; new saves use lineHeightPercent
-  uint8_t lineHeightPercent = 100;
+  uint8_t lineHeightPercent = 110;
   uint8_t wordSpacing = 0;
   uint8_t characterSpacing = 5;  // 0..10 represents -5..+5; each step is half a pixel.
   uint8_t paragraphAlignment = BOOK_STYLE;
@@ -644,8 +644,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t hyphenationEnabled = 0;
 
   // Reader screen margins. Legacy single-axis settings initialize both values.
-  uint8_t screenMarginVertical = 5;
-  uint8_t screenMarginHorizontal = 5;
+  uint8_t screenMarginVertical = 20;
+  uint8_t screenMarginHorizontal = 20;
   // Show EPUB publisher pagebreak labels in the reader margin when present.
   uint8_t publisherPageNumbers = 0;
   // OPDS browser settings

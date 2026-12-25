@@ -1,0 +1,7 @@
+# Manifest for src/components/icons/navIcons.h, regenerate with:
+#   python3 scripts/generate_icons.py --library lucide \
+#     --manifest src/components/icons/navIcons.manifest \
+#     --sizes 24 --out src/components/icons/navIcons.h
+nav-sign-in = log-in
+nav-update = refresh-cw
+nav-library = library-big

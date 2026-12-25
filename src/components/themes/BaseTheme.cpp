@@ -21,6 +21,7 @@
 #include "I18n.h"
 #include "RecentBooksStore.h"
 #include "activities/reader/BookReadingStats.h"
+#include "components/NavHint.h"
 #include "components/HeaderDate.h"
 #include "components/TouchActionButtons.h"
 #include "components/TouchRegistry.h"
@@ -200,9 +201,10 @@ void BaseTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const c
   for (int i = 0; i < 4; i++) {
     if (labels[i] != nullptr && labels[i][0] != '\0') {
       const int x = buttonPositions[invertText ? 3 - i : i];
-      const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, labels[i]);
+      const NavHint hint = fitNavHint(renderer, UI_10_FONT_ID, labels[i], buttonWidth - 12);
+      const int textWidth = hint.width(renderer, UI_10_FONT_ID);
       const int textX = UITheme::getHintSafeX(renderer, x + (buttonWidth - 1 - textWidth) / 2, textWidth);
-      renderer.drawText(UI_10_FONT_ID, textX, textY, labels[i]);
+      hint.draw(renderer, UI_10_FONT_ID, textX, textY);
     }
   }
 

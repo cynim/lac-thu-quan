@@ -28,6 +28,7 @@
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
+#include "components/NavHint.h"
 #include "components/TouchHeaderBackButton.h"
 #include "components/UIScale.h"
 #include "components/UITheme.h"
@@ -490,7 +491,7 @@ void OpdsBookBrowserActivity::buildDescriptionScreen(UiApp::ScreenType& screen) 
                          descriptionLines[descriptionTop + row].c_str(), theme.bodyText);
   }
   const int16_t width = actions.width / 3;
-  const char* labels[] = {tr(STR_PREV_PAGE), tr(STR_DOWNLOAD), tr(STR_NEXT_PAGE)};
+  const char* labels[] = {shortNavWord(tr(STR_PREV_PAGE)), tr(STR_DOWNLOAD), shortNavWord(tr(STR_NEXT_PAGE))};
   for (int i = 0; i < 3; ++i) {
     fui::ButtonProps button;
     button.label = labels[i];

@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
+#include <memory>
 #include <utility>
 
 #include "Epub/converters/DirectPixelWriter.h"
@@ -303,6 +305,137 @@ bool renderCachedPixels(GfxRenderer& renderer, const uint8_t* pixels, const uint
   return true;
 }
 
+// A portrait page is painted in panel strips, and each strip is a few columns of
+// the image: the row-major PXC has to be read whole for every one of them (14
+// times for a full page). This sidecar holds the same pixels in blocks of
+// COLUMN_BLOCK_PIXELS columns, so a strip reads only the blocks it covers.
+//   512-byte header: magic, uint16_t width, uint16_t height
+//   blocks from left to right, each COLUMN_BLOCK_BYTES per row, all rows
+constexpr int COLUMN_BLOCK_PIXELS = 16;
+constexpr size_t COLUMN_BLOCK_BYTES = COLUMN_BLOCK_PIXELS / 4;
+constexpr size_t COLUMN_HEADER_BYTES = 512;  // keeps the payload on whole card sectors
+constexpr size_t COLUMN_READ_BYTES = 4096;
+constexpr uint32_t COLUMN_MAGIC = 0x31435850;  // "PXC1"
+
+std::string columnCachePath(const std::string& cachePath) { return cachePath + ".col"; }
+
+size_t columnCacheSize(const uint16_t width, const uint16_t height) {
+  const size_t blocks = (width + COLUMN_BLOCK_PIXELS - 1U) / COLUMN_BLOCK_PIXELS;
+  return COLUMN_HEADER_BYTES + blocks * COLUMN_BLOCK_BYTES * height;
+}
+
+void removeColumnCache(const std::string& cachePath) {
+  const std::string path = columnCachePath(cachePath);
+  if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
+}
+
+bool openColumnCache(const std::string& cachePath, const uint16_t width, const uint16_t height, FsFile& file) {
+  const std::string path = columnCachePath(cachePath);
+  if (!Storage.exists(path.c_str()) || !Storage.openFileForRead("IMG", path, file)) return false;
+  uint32_t magic = 0;
+  uint16_t size[2] = {};
+  if (file.size() == columnCacheSize(width, height) && file.read(&magic, 4) == 4 && file.read(size, 4) == 4 &&
+      magic == COLUMN_MAGIC && size[0] == width && size[1] == height) {
+    return true;
+  }
+  file.close();
+  return false;
+}
+
+// Writes the sidecar from the open PXC. Several blocks are gathered per pass
+// over the PXC, as many as memory allows; below 16 KB it would cost more
+// reading than it saves.
+bool buildColumnCache(FsFile& pxc, const std::string& cachePath, const uint16_t width, const uint16_t height) {
+  const size_t rowBytes = (width + 3U) / 4U;
+  const size_t blockBytes = COLUMN_BLOCK_BYTES * height;
+  const int blocks = (width + COLUMN_BLOCK_PIXELS - 1) / COLUMN_BLOCK_PIXELS;
+
+  std::unique_ptr<uint8_t, decltype(&free)> gather(nullptr, &free);
+  size_t gatherBytes = 32 * 1024;
+  for (; gatherBytes >= 16 * 1024; gatherBytes -= 8 * 1024) {
+    if (!MemoryBudget::canAllocateInternal(gatherBytes + COLUMN_READ_BYTES, 24 * 1024)) continue;
+    gather.reset(static_cast<uint8_t*>(malloc(gatherBytes)));
+    if (gather) break;
+  }
+  const size_t rowsPerRead = COLUMN_READ_BYTES / rowBytes;
+  std::unique_ptr<uint8_t, decltype(&free)> rows(static_cast<uint8_t*>(malloc(COLUMN_READ_BYTES)), &free);
+  const int blocksPerPass = gather ? static_cast<int>(gatherBytes / blockBytes) : 0;
+  if (!rows || rowsPerRead == 0 || blocksPerPass == 0) return false;
+
+  FsFile out;
+  if (!Storage.openFileForWrite("IMG", columnCachePath(cachePath), out)) return false;
+  memset(rows.get(), 0, COLUMN_HEADER_BYTES);
+  memcpy(rows.get(), &COLUMN_MAGIC, 4);
+  memcpy(rows.get() + 4, &width, 2);
+  memcpy(rows.get() + 6, &height, 2);
+  bool ok = out.write(rows.get(), COLUMN_HEADER_BYTES) == COLUMN_HEADER_BYTES;
+
+  for (int first = 0; ok && first < blocks; first += blocksPerPass) {
+    const int count = std::min(blocksPerPass, blocks - first);
+    memset(gather.get(), 0, count * blockBytes);
+    ok = pxc.seek(4);
+    for (size_t row = 0; ok && row < height; row += rowsPerRead) {
+      const size_t rowCount = std::min(rowsPerRead, height - row);
+      ok = pxc.read(rows.get(), rowCount * rowBytes) == static_cast<int>(rowCount * rowBytes);
+      for (size_t r = 0; ok && r < rowCount; ++r) {
+        const uint8_t* source = rows.get() + r * rowBytes;
+        for (int b = 0; b < count; ++b) {
+          const size_t offset = (first + b) * COLUMN_BLOCK_BYTES;
+          memcpy(gather.get() + b * blockBytes + (row + r) * COLUMN_BLOCK_BYTES, source + offset,
+                 std::min(COLUMN_BLOCK_BYTES, rowBytes - offset));
+        }
+      }
+    }
+    ok = ok && out.write(gather.get(), count * blockBytes) == count * blockBytes;
+  }
+  out.close();
+  if (!ok) {
+    LOG_ERR("IMG", "Column cache not written: %s", cachePath.c_str());
+    removeColumnCache(cachePath);
+  }
+  return ok;
+}
+
+// Draws the clipped columns from the sidecar. False leaves the strip to the
+// row-major path, which paints the same pixels again.
+bool renderFromColumns(GfxRenderer& renderer, FsFile& file, const uint16_t height, const int x, const int y,
+                       const CachedImageClip& clip, const bool imageGrayscale) {
+  std::unique_ptr<uint8_t, decltype(&free)> buffer(static_cast<uint8_t*>(malloc(COLUMN_READ_BYTES)), &free);
+  if (!buffer) return false;
+
+  const size_t blockBytes = COLUMN_BLOCK_BYTES * height;
+  const int firstBlock = clip.x0 / COLUMN_BLOCK_PIXELS;
+  const int lastBlock = (clip.x1 - 1) / COLUMN_BLOCK_PIXELS;
+  const size_t begin = COLUMN_HEADER_BYTES + firstBlock * blockBytes;
+  const size_t end = COLUMN_HEADER_BYTES + (lastBlock + 1) * blockBytes;
+  // Whole sectors from the start: the card layer then reads straight into the buffer.
+  size_t position = begin & ~static_cast<size_t>(511);
+  if (!file.seek(position)) return false;
+
+  DirectPixelWriter pw;
+  pw.init(renderer, imageGrayscale, !imageGrayscale);
+  while (position < end) {
+    const size_t bytes = std::min(COLUMN_READ_BYTES, end - position);
+    if (file.read(buffer.get(), bytes) != static_cast<int>(bytes)) return false;
+    // Block rows are 4 bytes in a file whose header and reads are multiples of 4,
+    // so none is split between two reads.
+    for (size_t i = position < begin ? begin - position : 0; i < bytes; i += COLUMN_BLOCK_BYTES) {
+      const size_t cell = (position + i - COLUMN_HEADER_BYTES) / COLUMN_BLOCK_BYTES;
+      const int row = static_cast<int>(cell % height);
+      if (row < clip.y0 || row >= clip.y1) continue;
+      const int left = static_cast<int>(cell / height) * COLUMN_BLOCK_PIXELS;
+      pw.beginRow(y + row);
+      const int to = std::min(clip.x1, left + COLUMN_BLOCK_PIXELS);
+      for (int col = std::max(clip.x0, left); col < to; ++col) {
+        const int inBlock = col - left;
+        pw.writePixel(x + col, (buffer.get()[i + (inBlock >> 2)] >> (6 - (inBlock & 3) * 2)) & 0x03);
+      }
+    }
+    position += bytes;
+  }
+  return true;
+}
+
 bool renderFromCache(GfxRenderer& renderer, const std::string& cachePath, int x, int y, int expectedWidth,
                      int expectedHeight, const bool imageGrayscale = true) {
   // Cache generation invalidates retained entries before overwriting a PXC
@@ -357,6 +490,21 @@ bool renderFromCache(GfxRenderer& renderer, const std::string& cachePath, int x,
     if (!cacheFile.seek(4)) {
       cacheFile.close();
       return false;
+    }
+  }
+
+  const bool fewColumns = renderer.isStripTargetActive() && (clip.x1 - clip.x0) * 2 <= cachedWidth;
+  if (fewColumns && pixelBytes >= 16 * 1024 && !psramHeapAvailable()) {
+    FsFile columns;
+    if (openColumnCache(cachePath, cachedWidth, cachedHeight, columns) ||
+        (buildColumnCache(cacheFile, cachePath, cachedWidth, cachedHeight) &&
+         openColumnCache(cachePath, cachedWidth, cachedHeight, columns))) {
+      const bool drawn = renderFromColumns(renderer, columns, cachedHeight, x, y, clip, imageGrayscale);
+      columns.close();
+      if (drawn) {
+        cacheFile.close();
+        return true;
+      }
     }
   }
 
@@ -458,6 +606,7 @@ void ImageBlock::prepareCache(const bool grayscale) const {
   // Seed/extract replaces this path's PXC payload. Invalidate before it is
   // regenerated so a retained previous payload cannot outlive that write.
   invalidateRetainedPxcPath(cache);
+  removeColumnCache(cache);
   // Bundled optimizer pixels are already four-level output, not luminance.
   if (grayscale && seedCacheFn) {
     Storage.remove((cache + ".optimizer.tmp").c_str());
@@ -616,6 +765,7 @@ bool ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int log
     // The decoder will replace this PXC path. Drop any retained payload first
     // so the next grayscale pass cannot draw its previous generation.
     invalidateRetainedPxcPath(cachePath);
+    removeColumnCache(cachePath);
     config.cachePath = cachePath;  // Enable caching during decode
   }
 

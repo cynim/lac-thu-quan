@@ -16,6 +16,7 @@
 #include "DeviceCapabilities.h"
 #include "RecentBooksStore.h"
 #include "activities/reader/BookReadingStats.h"
+#include "components/NavHint.h"
 #include "components/TouchRegistry.h"
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
@@ -429,9 +430,10 @@ void LyraTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const c
   for (int i = 0; i < 4; i++) {
     if (labels[i] != nullptr && labels[i][0] != '\0') {
       const int x = buttonPositions[invertText ? 3 - i : i];
-      const int textWidth = renderer.getTextWidth(SMALL_FONT_ID, labels[i]);
+      const NavHint hint = fitNavHint(renderer, SMALL_FONT_ID, labels[i], buttonWidth - 12);
+      const int textWidth = hint.width(renderer, SMALL_FONT_ID);
       const int textX = UITheme::getHintSafeX(renderer, x + (buttonWidth - 1 - textWidth) / 2, textWidth);
-      renderer.drawText(SMALL_FONT_ID, textX, textY, labels[i]);
+      hint.draw(renderer, SMALL_FONT_ID, textX, textY);
     }
   }
 

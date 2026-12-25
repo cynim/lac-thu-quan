@@ -536,7 +536,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   bars["legacyXtcTopUsesBottom"] = legacyXtcTopUsesBottom != 0;
 
   // Library-local choices stay out of the settings catalog and Web Settings.
-  doc["ltqDefaults"] = 1;
+  doc["ltqDefaults"] = 2;
   doc["librarySortMethod"] = librarySortMethod;
   doc["librarySortDescending"] = librarySortDescending;
   doc["libraryListExpanded"] = libraryListExpanded;
@@ -1084,6 +1084,13 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc, bool importingCrossPoint
     if (sdFontFamilyName[0] == '\0') fontFamily = BITTER;
     librarySortMethod = 1;
     librarySortDescending = 0;
+    needsResave = true;
+  }
+  // Second round: wider margins and airier lines, unless they were changed.
+  if ((doc["ltqDefaults"] | 0) < 2) {
+    if (screenMarginVertical == MIN_SCREEN_MARGIN) screenMarginVertical = 20;
+    if (screenMarginHorizontal == MIN_SCREEN_MARGIN) screenMarginHorizontal = 20;
+    if (lineHeightPercent == 100) lineHeightPercent = 110;
     needsResave = true;
   }
   if (needsResave) requestResave();
