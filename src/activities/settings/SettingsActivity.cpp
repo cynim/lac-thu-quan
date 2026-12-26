@@ -186,9 +186,9 @@ std::string formatCompactDuration(const uint32_t seconds) {
   if (seconds < 60) {
     snprintf(buf, sizeof(buf), "%lus", static_cast<unsigned long>(seconds));
   } else if (seconds % 60 == 0) {
-    snprintf(buf, sizeof(buf), "%lum", static_cast<unsigned long>(seconds / 60));
+    snprintf(buf, sizeof(buf), "%lu%s", static_cast<unsigned long>(seconds / 60), tr(STR_STATS_MINUTE_SUFFIX));
   } else {
-    snprintf(buf, sizeof(buf), "%lum %lus", static_cast<unsigned long>(seconds / 60),
+    snprintf(buf, sizeof(buf), "%lu%s %lus", static_cast<unsigned long>(seconds / 60), tr(STR_STATS_MINUTE_SUFFIX),
              static_cast<unsigned long>(seconds % 60));
   }
   return buf;

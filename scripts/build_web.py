@@ -165,4 +165,8 @@ jszip = read(JS_OUT, "jszip.min.js")
 orig, comp = emit_gzip(os.path.join(JS_OUT, "jszip_minJs.generated.h"), "jszip_minJs", jszip)
 print(f"{'jszip_minJs':18} {orig:>7}B -> {comp:>6}B gz")
 
+# Vietnamese page text (served at /vi.js, only while the reader is in Vietnamese).
+orig, comp = emit_gzip(os.path.join(OUT, "ViJs.generated.h"), "ViJs", read(WEB, "assets", "vi.js"))
+print(f"{'ViJs':18} {orig:>7}B -> {comp:>6}B gz")
+
 orig, comp = emit_gzip(os.path.join(OUT, "PluginHostJs.generated.h"), "PluginHostJs", read(WEB, "assets", "plugin-host.js"))

@@ -357,7 +357,7 @@ bool FontDownloadActivity::fetchAndParseManifest() {
       return false;
     }
     LOG_ERR("FONT", "Failed to fetch manifest from %s", FONT_MANIFEST_URL);
-    errorMessage_ = "Failed to fetch font list";
+    errorMessage_ = tr(STR_FONT_LIST_FETCH_FAILED);
     return false;
   }
 
@@ -366,7 +366,7 @@ bool FontDownloadActivity::fetchAndParseManifest() {
   if (!Storage.openFileForRead("FONT", MANIFEST_TMP, manifestFile)) {
     LOG_ERR("FONT", "Failed to open temp manifest");
     Storage.remove(MANIFEST_TMP);
-    errorMessage_ = "Failed to read font list";
+    errorMessage_ = tr(STR_FONT_LIST_READ_FAILED);
     return false;
   }
 
@@ -409,7 +409,7 @@ bool FontDownloadActivity::parseManifest(HalFile& manifestFile) {
   FontManifestReader reader(manifestFile);
   const auto parseError = [this](DeserializationError err) {
     LOG_ERR("FONT", "Manifest parse error: %s", err.c_str());
-    errorMessage_ = err == DeserializationError::NoMemory ? tr(STR_MEMORY_ERROR) : "Invalid font manifest";
+    errorMessage_ = err == DeserializationError::NoMemory ? tr(STR_MEMORY_ERROR) : tr(STR_FONT_LIST_INVALID);
     return false;
   };
   {
@@ -423,7 +423,7 @@ bool FontDownloadActivity::parseManifest(HalFile& manifestFile) {
     if (err) return parseError(err);
     if ((header["version"] | 0) != FONTS_MANIFEST_VERSION) {
       LOG_ERR("FONT", "Unsupported manifest version");
-      errorMessage_ = "Unsupported manifest version";
+      errorMessage_ = tr(STR_FONT_LIST_VERSION);
       return false;
     }
 #ifdef FONT_DOWNLOAD_USE_GITHUB_RELEASES
@@ -521,7 +521,7 @@ bool FontDownloadActivity::parseManifest(HalFile& manifestFile) {
       const char* const fileName = fileObj["name"] | "";
       if (!parseManifestPointSize(fileName, file.pointSize)) {
         LOG_ERR("FONT", "Malformed manifest file entry: invalid filename %s", fileName);
-        errorMessage_ = "Invalid font manifest";
+        errorMessage_ = tr(STR_FONT_LIST_INVALID);
         return false;
       }
 
@@ -531,14 +531,14 @@ bool FontDownloadActivity::parseManifest(HalFile& manifestFile) {
       }
 
       if (parsedFileCount == retainedFileCount || !internManifestString(fileName, file.name)) {
-        errorMessage_ = "Invalid font manifest";
+        errorMessage_ = tr(STR_FONT_LIST_INVALID);
         return false;
       }
       file.size = fileObj["size"] | 0;
 
       if (!fileObj["crc32"].is<uint32_t>()) {
         LOG_ERR("FONT", "Malformed manifest file entry: missing or invalid crc32 for %s", file.name);
-        errorMessage_ = "Invalid font manifest";
+        errorMessage_ = tr(STR_FONT_LIST_INVALID);
         return false;
       }
       file.crc32 = fileObj["crc32"].as<uint32_t>();
@@ -886,7 +886,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
   if (!fontInstaller_.ensureFamilyDir(family.installName.c_str())) {
     RenderLock lock(*this);
     state_ = ERROR;
-    errorMessage_ = "Failed to create font directory";
+    errorMessage_ = tr(STR_FONT_FOLDER_FAILED);
     return;
   }
 
@@ -1005,20 +1005,20 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
     if (!computeFileCrc32(tempPath, actualCrc)) {
       LOG_ERR("FONT", "Failed to open file for CRC check: %s", tempPath);
       Storage.remove(tempPath);
-      failDownload(std::string("Could not verify downloaded file: ") + file.name, tr(STR_FONT_DOWNLOAD_CHECKSUM_HINT));
+      failDownload(std::string(tr(STR_FONT_VERIFY_FAILED)) + ": " + file.name, tr(STR_FONT_DOWNLOAD_CHECKSUM_HINT));
       return;
     }
     if (actualCrc != file.crc32) {
       LOG_ERR("FONT", "CRC32 mismatch for %s: got %08x expected %08x", file.name, actualCrc, file.crc32);
       Storage.remove(tempPath);
-      failDownload(std::string("Downloaded file did not match: ") + file.name, tr(STR_FONT_DOWNLOAD_CHECKSUM_HINT));
+      failDownload(std::string(tr(STR_FONT_MISMATCH)) + ": " + file.name, tr(STR_FONT_DOWNLOAD_CHECKSUM_HINT));
       return;
     }
 
     if (!fontInstaller_.validateCpfontFile(tempPath)) {
       LOG_ERR("FONT", "Invalid font file: %s", tempPath);
       Storage.remove(tempPath);
-      failDownload(std::string("Downloaded font file was invalid: ") + file.name, tr(STR_FONT_DOWNLOAD_CHECKSUM_HINT));
+      failDownload(std::string(tr(STR_FONT_INVALID)) + ": " + file.name, tr(STR_FONT_DOWNLOAD_CHECKSUM_HINT));
       return;
     }
 
@@ -1076,7 +1076,7 @@ void FontDownloadActivity::onDeleteConfirmationResult(const ActivityResult& resu
   if (fontInstaller_.deleteFamily(family.installName.c_str()) != FontInstaller::Error::OK) {
     RenderLock lock(*this);
     state_ = ERROR;
-    errorMessage_ = "Failed to delete font";
+    errorMessage_ = tr(STR_FONT_DELETE_FAILED);
   } else {
     fontsChanged_ = true;
     fontInstaller_.refreshRegistry();

@@ -61,6 +61,7 @@
 #include "html/PluginHostJs.generated.h"
 #include "html/SettingsPageHtml.generated.h"
 #include "html/StyleCss.generated.h"
+#include "html/ViJs.generated.h"
 #include "html/js/jszip_minJs.generated.h"
 #include "sync/BookSyncFile.h"
 #include "sync/SyncPending.h"
@@ -513,6 +514,16 @@ void CrossPointWebServer::begin() {
     server->send_P(200, "application/javascript", PluginHostJs, PluginHostJsCompressedSize);
   };
   server->on("/js/plugin-host.js", HTTP_GET, servePluginHost);
+  // Every page asks for this file; it is empty unless the reader is in Vietnamese.
+  server->on("/vi.js", HTTP_GET, [this] {
+    server->sendHeader("Cache-Control", "no-store");
+    if (I18N.getLanguage() != Language::VI) {
+      server->send(200, "application/javascript", "");
+      return;
+    }
+    server->sendHeader("Content-Encoding", "gzip");
+    server->send_P(200, "application/javascript", ViJs, ViJsCompressedSize);
+  });
   server->on("/plugin-host.js", HTTP_GET, servePluginHost);  // legacy CrossInk web clients
   server->on("/plugins", HTTP_GET, [this] { handlePluginsPage(); });
   server->on("/api/plugins", HTTP_GET, [this] { handlePluginList(); });

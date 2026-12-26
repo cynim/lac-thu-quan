@@ -91,7 +91,7 @@ void BmpViewerActivity::loadSiblingImages() {
 bool BmpViewerActivity::renderPngImage() {
   ImageDimensions dims;
   if (!PngToFramebufferConverter::getDimensionsStatic(filePath, dims)) {
-    drawImageError(renderer, mappedInput, "Invalid PNG File");
+    drawImageError(renderer, mappedInput, tr(STR_IMAGE_INVALID_PNG));
     return false;
   }
 
@@ -140,7 +140,7 @@ bool BmpViewerActivity::renderPngImage() {
   });
   if (!success) {
     renderer.setRenderMode(GfxRenderer::BW);
-    drawImageError(renderer, mappedInput, "Invalid PNG File");
+    drawImageError(renderer, mappedInput, tr(STR_IMAGE_INVALID_PNG));
     return false;
   }
   return true;
@@ -266,13 +266,13 @@ void BmpViewerActivity::drawImage() {
 
     } else {
       // Handle file parsing error
-      drawImageError(renderer, mappedInput, "Invalid BMP File");
+      drawImageError(renderer, mappedInput, tr(STR_IMAGE_INVALID_BMP));
     }
 
     file.close();
   } else {
     // Handle file open error
-    drawImageError(renderer, mappedInput, "Could not open file");
+    drawImageError(renderer, mappedInput, tr(STR_FILE_OPEN_FAILED));
   }
 }
 

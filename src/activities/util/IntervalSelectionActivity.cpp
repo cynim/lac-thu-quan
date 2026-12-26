@@ -65,9 +65,9 @@ void formatCompactSeconds(const int seconds, char* buf, const size_t len) {
   if (seconds < 60) {
     snprintf(buf, len, "%ds", seconds);
   } else if (seconds % 60 == 0) {
-    snprintf(buf, len, "%dm", seconds / 60);
+    snprintf(buf, len, "%d%s", seconds / 60, tr(STR_STATS_MINUTE_SUFFIX));
   } else {
-    snprintf(buf, len, "%dm %ds", seconds / 60, seconds % 60);
+    snprintf(buf, len, "%d%s %ds", seconds / 60, tr(STR_STATS_MINUTE_SUFFIX), seconds % 60);
   }
 }
 }  // namespace

@@ -6,10 +6,13 @@
 #endif
 
 #include "CrossPointSettings.h"
+#include "I18n.h"
 
 namespace {
-constexpr const char* MONTH_NAMES[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                                       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+constexpr StrId MONTH_NAMES[] = {
+    StrId::STR_MONTH_JAN_SHORT, StrId::STR_MONTH_FEB_SHORT, StrId::STR_MONTH_MAR_SHORT, StrId::STR_MONTH_APR_SHORT,
+    StrId::STR_MONTH_MAY_SHORT, StrId::STR_MONTH_JUN_SHORT, StrId::STR_MONTH_JUL_SHORT, StrId::STR_MONTH_AUG_SHORT,
+    StrId::STR_MONTH_SEP_SHORT, StrId::STR_MONTH_OCT_SHORT, StrId::STR_MONTH_NOV_SHORT, StrId::STR_MONTH_DEC_SHORT};
 
 bool isBitSet(const std::array<uint8_t, READING_HISTORY_BYTES>& bits, const size_t bitIndex) {
   if (bitIndex >= READING_HISTORY_DAYS) {
@@ -295,7 +298,11 @@ void formatReadingStatsShortDate(const ReadingStatsDate& date, char* buf, const 
     snprintf(buf, len, "-");
     return;
   }
-  snprintf(buf, len, "%s %u", MONTH_NAMES[date.month - 1], static_cast<unsigned>(date.day));
+  if (I18N.getLanguage() == Language::VI) {
+    snprintf(buf, len, "%u/%u", static_cast<unsigned>(date.day), static_cast<unsigned>(date.month));
+    return;
+  }
+  snprintf(buf, len, "%s %u", I18N.get(MONTH_NAMES[date.month - 1]), static_cast<unsigned>(date.day));
 }
 
 void formatReadingStatsMonthToken(const ReadingStatsDate& date, char* buf, const size_t len) {
@@ -306,7 +313,7 @@ void formatReadingStatsMonthToken(const ReadingStatsDate& date, char* buf, const
     snprintf(buf, len, "-");
     return;
   }
-  snprintf(buf, len, "%s", MONTH_NAMES[date.month - 1]);
+  snprintf(buf, len, "%s", I18N.get(MONTH_NAMES[date.month - 1]));
 }
 
 void formatCompactReadingDuration(const uint32_t seconds, char* buf, const size_t len) {
@@ -314,13 +321,13 @@ void formatCompactReadingDuration(const uint32_t seconds, char* buf, const size_
     return;
   }
   if (seconds < 60) {
-    snprintf(buf, len, "<1m");
+    snprintf(buf, len, "%s", tr(STR_STATS_LESS_THAN_MIN));
     return;
   }
 
   const uint32_t minutes = (seconds + 30U) / 60U;
   if (minutes < 60) {
-    snprintf(buf, len, "%lum", static_cast<unsigned long>(minutes));
+    snprintf(buf, len, "%lu%s", static_cast<unsigned long>(minutes), tr(STR_STATS_MINUTE_SUFFIX));
     return;
   }
 
@@ -329,7 +336,8 @@ void formatCompactReadingDuration(const uint32_t seconds, char* buf, const size_
   if (remainingMinutes == 0) {
     snprintf(buf, len, "%luh", static_cast<unsigned long>(hours));
   } else {
-    snprintf(buf, len, "%luh %lum", static_cast<unsigned long>(hours), static_cast<unsigned long>(remainingMinutes));
+    snprintf(buf, len, "%luh %lu%s", static_cast<unsigned long>(hours), static_cast<unsigned long>(remainingMinutes),
+             tr(STR_STATS_MINUTE_SUFFIX));
   }
 }
 

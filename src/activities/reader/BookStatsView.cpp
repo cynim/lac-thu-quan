@@ -879,7 +879,7 @@ void renderEditBookDatesPage(GfxRenderer& renderer, const MappedInputManager* ma
 #endif
   const int fieldStartX = cardX + (std::max(totalFieldW, fieldAreaW) - totalFieldW) / 2;
 
-  char monthBuf[8];
+  char monthBuf[24];
   char dayBuf[8];
   char yearBuf[8];
 
