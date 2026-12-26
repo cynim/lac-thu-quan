@@ -289,6 +289,19 @@ bool HalDisplay::displayBalancedForSleep() {
 #endif
 }
 
+void HalDisplay::powerDownForRestart() {
+#ifndef SIMULATOR
+  if (!gpio.deviceIsX3()) return;
+  // A FAST refresh leaves the X3's rails up. A restart then floats the bus and
+  // resets the controller under full charge, and the glass blooms gray until
+  // the next frame. Switch the rails off and let them drain first; the boot
+  // that follows adds the rest of the time a deep sleep waits.
+  constexpr unsigned long RESTART_DISCHARGE_MS = 1200;
+  deepSleep();
+  delay(RESTART_DISCHARGE_MS);
+#endif
+}
+
 uint8_t* HalDisplay::getFrameBuffer() const { return einkDisplay.getFrameBuffer(); }
 
 uint8_t* HalDisplay::lendFrameBufferStorage(uint32_t* sizeOut) { return einkDisplay.lendBuildStorage(sizeOut); }

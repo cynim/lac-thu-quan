@@ -535,6 +535,9 @@ static bool restartWithSilentToken(const uint32_t target, const uint32_t payload
   SimulatorLifecycle::setSilentRebootToken(silentRebootMagic, silentRebootTarget, silentRebootPayload);
 #endif
   if (restoreUsbSerial) handoffUsbOtgToSerialJtag();
+#ifndef SIMULATOR
+  display.powerDownForRestart();
+#endif
   ESP.restart();
   return true;
 }

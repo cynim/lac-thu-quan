@@ -176,6 +176,9 @@ class HalDisplay {
   // panel loses power, with every pixel driven to the opposite color first.
   // False on any other panel; nothing is drawn then.
   bool displayBalancedForSleep();
+  // Xteink X3: call right before a software restart. Does nothing on other
+  // panels. The panel is asleep afterwards, until the next boot resets it.
+  void powerDownForRestart();
   // Caller holds RenderLock; parks the controller without changing device sleep or frontlight.
   void controllerIdle();
 
