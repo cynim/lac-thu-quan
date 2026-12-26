@@ -74,7 +74,7 @@ Tải ở trang [Releases](https://github.com/cynim/lac-thu-quan/releases/latest
 | X4 Pro | Trình giả lập. Chưa thử trên máy thật |
 | Metalio E-Ink 4 Plus | Mới biên dịch thành công. Chưa thử trên máy thật |
 
-Gặp lỗi, xin báo ở [Issues](https://github.com/cynim/lac-thu-quan/issues), kèm tên máy và phiên bản trong `Cài đặt → Hệ thống → Giới thiệu`. Đừng gửi lỗi của bản này cho CrossInk hay CrossPoint.
+Đây là bản riêng, xin đừng gửi lỗi của bản này cho CrossInk hay CrossPoint.
 
 ## Nguồn gốc và giấy phép
 
