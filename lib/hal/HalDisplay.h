@@ -172,6 +172,10 @@ class HalDisplay {
 
   // Power management
   void deepSleep();
+  // Xteink X3 (UC8253): shows the frame buffer as the last picture before the
+  // panel loses power, with every pixel driven to the opposite color first.
+  // False on any other panel; nothing is drawn then.
+  bool displayBalancedForSleep();
   // Caller holds RenderLock; parks the controller without changing device sleep or frontlight.
   void controllerIdle();
 

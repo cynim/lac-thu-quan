@@ -261,6 +261,34 @@ void HalDisplay::deepSleep() {
   einkDisplay.deepSleep();
 }
 
+bool HalDisplay::displayBalancedForSleep() {
+#ifdef SIMULATOR
+  return false;
+#else
+  if (BoardConfig::ACTIVE.board != BoardConfig::Board::XteinkX3) return false;
+  rejectPlainUiBaseline();
+  HalSpiBus::Lock spiLock;
+  uint8_t* frame = einkDisplay.getFrameBuffer();
+  if (!frame) return false;
+  const auto invert = [&] {
+    for (uint32_t i = 0, size = einkDisplay.getBufferSize(); i < size; ++i) frame[i] = ~frame[i];
+  };
+  // The X3's full refresh starts from "the panel is white", whatever is on it,
+  // so earlier screens keep a trace that grows back once the rails are off.
+  // The HALF bank drives each pixel fully to its color (24 frames), so the
+  // negative and then the picture clear that trace and cancel out in charge.
+  // HALF goes to the driver directly: displayBuffer() would make it a resync.
+  invert();
+  einkDisplay.displayBuffer(EInkDisplay::HALF_REFRESH, false);
+  invert();
+  einkDisplay.displayBuffer(EInkDisplay::HALF_REFRESH, false);
+  // Repeating the frame drives almost nothing: its idle frames let the panel
+  // settle before the rails go down.
+  einkDisplay.displayBuffer(EInkDisplay::FAST_REFRESH, true);
+  return true;
+#endif
+}
+
 uint8_t* HalDisplay::getFrameBuffer() const { return einkDisplay.getFrameBuffer(); }
 
 uint8_t* HalDisplay::lendFrameBufferStorage(uint32_t* sizeOut) { return einkDisplay.lendBuildStorage(sizeOut); }

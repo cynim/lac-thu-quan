@@ -609,6 +609,12 @@ void SleepActivity::drawIndexingLabel(GfxRenderer::Gray16Overlay* drawn) const {
 
 void SleepActivity::displayMonochromeSleepScreen() const {
   drawIndexingLabel();
+#ifndef SIMULATOR
+  if (display.displayBalancedForSleep()) {
+    monochromeFrame = true;
+    return;
+  }
+#endif
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
   monochromeFrame = true;
 }

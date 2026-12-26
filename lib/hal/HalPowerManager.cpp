@@ -174,6 +174,9 @@ void HalPowerManager::sleepOnExpanderKey() const {
 }
 #endif
 
+// Time the X3 panel gets to discharge after its power-off command.
+static constexpr unsigned long X3_PANEL_DISCHARGE_MS = 1500;
+
 void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
 #if FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_PICCO
   // The light and touch share I2C. Turn the light off before touch releases it.
@@ -255,6 +258,14 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
   // configuration, so short presses can be missed. Isolate first, then restore
   // and arm the board-configured power pin immediately before sleeping.
   freeink::PowerManager::waitForPowerButtonRelease();
+  if (gpio.deviceIsX3()) {
+    // The panel's booster capacitors are still draining. Floating the bus pads
+    // now lets that charge out through the glass: white areas turn gray and the
+    // previous screens show again. A new press ends the wait and wakes at once.
+    const int8_t power = BoardConfig::ACTIVE.input.power;
+    const unsigned long start = millis();
+    while (millis() - start < X3_PANEL_DISCHARGE_MS && digitalRead(power) == HIGH) delay(10);
+  }
   esp_sleep_config_gpio_isolate();
   freeink::PowerManager::armPowerButtonWakeup();
   gpio_deep_sleep_hold_en();
