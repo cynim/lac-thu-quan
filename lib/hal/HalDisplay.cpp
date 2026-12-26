@@ -265,9 +265,15 @@ bool HalDisplay::displayBalancedForSleep() {
 #ifdef SIMULATOR
   return false;
 #else
-  if (BoardConfig::ACTIVE.board != BoardConfig::Board::XteinkX3) return false;
+  const bool uc8279 = BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3Uc8279;
+  if (!uc8279 && BoardConfig::ACTIVE.board != BoardConfig::Board::XteinkX3) return false;
   rejectPlainUiBaseline();
   HalSpiBus::Lock spiLock;
+  if (uc8279) {
+    // This controller's clean bank already drives unchanged pixels both ways.
+    einkDisplay.displayBuffer(EInkDisplay::HALF_REFRESH, true);
+    return true;
+  }
   uint8_t* frame = einkDisplay.getFrameBuffer();
   if (!frame) return false;
   const auto invert = [&] {
