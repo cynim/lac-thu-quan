@@ -38,4 +38,11 @@ jobs:
           notes=".github/phat-hanh/$TAG.md"
           title=$(head -n 1 "$notes" | sed 's/^# *//')
           { tail -n +2 "$notes"; printf '\n<details><summary>Mã kiểm tra SHA-256</summary>\n\n```\n'; sed 's# \./# #' sha256.txt; printf '```\n\n</details>\n'; } > body.md
-          gh release create "$TAG" release/*.bin --title "$title" --notes-file body.md --latest --verify-tag
+          # Publishing from the releases page makes the tag, and that release is filled in here.
+          sleep 10
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" release/*.bin --clobber
+            gh release edit "$TAG" --title "$title" --notes-file body.md --latest --draft=false --prerelease=false
+          else
+            gh release create "$TAG" release/*.bin --title "$title" --notes-file body.md --latest --verify-tag
+          fi
