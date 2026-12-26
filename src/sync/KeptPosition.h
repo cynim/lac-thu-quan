@@ -22,4 +22,9 @@ bool find(const std::string& bookPath, Offer& out);
 // The reader settled the offer: forget the kept position. `pushLocal` queues
 // this reader's position for the next sync (it is ahead, or the user kept it).
 void resolve(const std::string& bookPath, const Offer& offer, bool pushLocal);
+
+// The reader chose "Stay Here". The same position on the server is then not
+// offered again each time the book is opened; a newer one is.
+void rememberDeclined(const std::string& bookPath, const Offer& offer);
+bool wasDeclined(const std::string& bookPath, float percentage, int64_t timestamp);
 }  // namespace KeptPosition

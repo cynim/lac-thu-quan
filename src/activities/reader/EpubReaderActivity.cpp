@@ -3899,6 +3899,7 @@ bool EpubReaderActivity::offerKeptPosition() {
       return;
     }
     // Declined (Stay here, Back, or a tap outside): this reader's position wins.
+    KeptPosition::rememberDeclined(epub->getPath(), *offer);
     KeptPosition::resolve(epub->getPath(), *offer, true);
     RenderLock lock(*this);
     resumeReadingPaceTimer("kept_position_declined");

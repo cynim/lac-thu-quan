@@ -10,6 +10,7 @@
 #include "Epub.h"
 #include "EpubReaderActivity.h"
 #include "ReaderUtils.h"
+#include "SilentRestart.h"
 #include "Txt.h"
 #include "TxtReaderActivity.h"
 #include "Xtc.h"
@@ -17,6 +18,7 @@
 #include "activities/util/BmpViewerActivity.h"
 #include "activities/util/FullScreenMessageActivity.h"
 #include "components/UITheme.h"
+#include "network/OpenBookSync.h"
 
 bool ReaderActivity::isXtcFile(const std::string& path) { return FsHelpers::hasXtcExtension(path); }
 
@@ -219,6 +221,18 @@ void ReaderActivity::onEnter() {
     }
     onGoToTxtReader(std::move(txt));
   } else {
+    switch (OpenBookSync::run(initialBookPath, renderer, mappedInput)) {
+      case OpenBookSync::Result::NotRun:
+        break;
+      case OpenBookSync::Result::Restart:
+        APP_STATE.openEpubPath = initialBookPath;
+        if (APP_STATE.saveToFile() && silentRestartToReader(true)) return;
+        [[fallthrough]];
+      case OpenBookSync::Result::Open:
+        // The notice covers a frame that a fast first refresh would build on.
+        allowFastInitialRefresh = false;
+        break;
+    }
     // Prefer one opening notice: Loading for slow cached work, Indexing for rebuilds.
 #ifdef SIMULATOR
     const bool usablePsram = ESP.getPsramSize() > 0;

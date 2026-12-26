@@ -127,7 +127,12 @@ size_t failedImageCount = 0;
 // capacities share this 128 KB budget (a full 800x480 payload is 96 KB), so
 // alternating images avoid repeated SD reads without adding PSRAM pressure.
 // PSRAM-only ownership leaves C3 on the existing small streamed-reader path.
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+// A full page here is 684x1216 at two bits a pixel, 208 KB; PSRAM is 16 MB.
+constexpr size_t MAX_RETAINED_PXC_BYTES = 640 * 1024;
+#else
 constexpr size_t MAX_RETAINED_PXC_BYTES = 128 * 1024;
+#endif
 constexpr size_t RETAINED_PXC_ENTRY_COUNT = 2;
 
 struct RetainedPxcEntry {

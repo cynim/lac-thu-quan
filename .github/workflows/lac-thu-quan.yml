@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ca-nhan-hoa]
+    paths-ignore: ['**.md', 'docs/**']
 
 permissions:
   contents: read
@@ -28,7 +29,7 @@ jobs:
           cache-packages: 'false'
           core-version: ${{ matrix.core }}
       - name: Set version
-        run: printf '[crossink]\nversion = 2.1.0-ltq.9\n' > platformio.local.ini
+        run: printf '[crossink]\nversion = 2.1.0-ltq.10\n' > platformio.local.ini
       - name: Build
         run: pio run -j1 -e ${{ matrix.environment }}
       - name: Collect files

@@ -39,6 +39,7 @@ enum Row : uint8_t {
   ROW_INCLUDE_CLIPPINGS,
   ROW_INCLUDE_BOOKMARKS,
   ROW_SYNC_ON_SLEEP,
+  ROW_SYNC_ON_OPEN,
   ROW_SYNC_BEHAVIOR,
   ROW_DOCUMENT_MATCHING,
   ROW_SEND_METADATA,
@@ -48,7 +49,7 @@ constexpr StrId ROW_LABELS[ROW_COUNT] = {
     StrId::STR_USERNAME,        StrId::STR_PASSWORD,          StrId::STR_SYNC_SERVER_URL, StrId::STR_SERVER_TYPE,
     StrId::STR_CUSTOM_HEADER_1, StrId::STR_CUSTOM_HEADER_2,   StrId::STR_SIGN_UP,         StrId::STR_AUTHENTICATE,
     StrId::STR_READING_STATS,   StrId::STR_CLIPPINGS,         StrId::STR_BOOKMARKS,       StrId::STR_SYNC_ON_SLEEP,
-    StrId::STR_SYNC_BEHAVIOR,   StrId::STR_DOCUMENT_MATCHING, StrId::STR_SEND_METADATA};
+    StrId::STR_SYNC_ON_OPEN,    StrId::STR_SYNC_BEHAVIOR,   StrId::STR_DOCUMENT_MATCHING, StrId::STR_SEND_METADATA};
 constexpr StrId SERVER_TYPES[] = {StrId::STR_CROSSPOINT, StrId::STR_KOSYNC_SERVER, StrId::STR_OTHER};
 constexpr fui::ActionId ACTION_ROW = 1;
 
@@ -293,6 +294,12 @@ void KOReaderSettingsActivity::handleSelection() {
       });
       break;
     }
+    case ROW_SYNC_ON_OPEN:
+      if (!KOREADER_STORE.hasCredentials()) return;
+      KOREADER_STORE.setSyncOnOpen(!KOREADER_STORE.getSyncOnOpen());
+      if (!KOREADER_STORE.saveToFile()) LOG_ERR("KOSync", "Cannot save open sync setting");
+      requestUpdate();
+      break;
     case ROW_SYNC_BEHAVIOR: {
       const auto current = KOREADER_STORE.getSyncBehavior();
       KOREADER_STORE.setSyncBehavior(current == KOReaderSyncBehavior::ASK_EVERY_TIME
@@ -394,6 +401,7 @@ void KOReaderSettingsActivity::fillRow(const uint16_t row, fui::ListItem& item) 
       }
       [[fallthrough]];
     case ROW_SYNC_ON_SLEEP:
+    case ROW_SYNC_ON_OPEN:
       if (row == ROW_SYNC_ON_SLEEP) item.sectionHeading = tr(STR_SYNC_OPTIONS);
       if (needsCredentials) {
         rowValue = tr(STR_SET_CREDENTIALS_FIRST);
@@ -401,7 +409,9 @@ void KOReaderSettingsActivity::fillRow(const uint16_t row, fui::ListItem& item) 
       } else {
         item.toggle = true;
         item.toggleChecked =
-            row == ROW_SYNC_ON_SLEEP ? KOREADER_STORE.getSyncOnSleep() : KOREADER_STORE.getSyncBookmarks();
+            row == ROW_SYNC_ON_SLEEP  ? KOREADER_STORE.getSyncOnSleep()
+            : row == ROW_SYNC_ON_OPEN ? KOREADER_STORE.getSyncOnOpen()
+                                      : KOREADER_STORE.getSyncBookmarks();
       }
       break;
     case ROW_SYNC_BEHAVIOR:

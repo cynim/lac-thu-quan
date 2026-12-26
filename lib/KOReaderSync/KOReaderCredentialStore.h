@@ -48,6 +48,7 @@ class KOReaderCredentialStore : public PersistableStore<KOReaderCredentialStore>
   bool syncClippings = false;
   bool syncBookmarks = false;
   bool syncOnSleep = false;
+  bool syncOnOpen = false;
   SyncServerSupport serverSupport = SyncServerSupport::UNKNOWN;
   std::string serverSupportUrl;  // Base URL serverSupport was learned for.
   bool sendMetadata = true;      // Send document metadata with progress sync
@@ -131,6 +132,11 @@ class KOReaderCredentialStore : public PersistableStore<KOReaderCredentialStore>
   bool getSyncBookmarks() const {
     ensureLoaded();
     return syncBookmarks;
+  }
+  void setSyncOnOpen(bool enabled);
+  bool getSyncOnOpen() const {
+    ensureLoaded();
+    return syncOnOpen;
   }
   void setSyncOnSleep(bool enabled);
   bool getSyncOnSleep() const {
