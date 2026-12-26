@@ -294,9 +294,11 @@ void HalDisplay::powerDownForRestart() {
   if (!gpio.deviceIsX3()) return;
   // A FAST refresh leaves the X3's rails up. A restart then floats the bus and
   // resets the controller under full charge, and the glass blooms gray until
-  // the next frame. Switch the rails off and let them drain first; the boot
-  // that follows adds the rest of the time a deep sleep waits.
+  // the next frame. Draining the rails alone only weakens that (seen on an X3):
+  // the charge of earlier fast updates has to go too, so repaint the frame
+  // balanced, then switch off and wait, as a deep sleep does.
   constexpr unsigned long RESTART_DISCHARGE_MS = 1200;
+  displayBalancedForSleep();
   deepSleep();
   delay(RESTART_DISCHARGE_MS);
 #endif
