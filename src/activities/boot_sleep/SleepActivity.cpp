@@ -1182,6 +1182,12 @@ void SleepActivity::renderLastScreenSleepScreen() const {
     renderer.displayBuffer(HalDisplay::FULL_REFRESH);
     monochromeFrame = true;
   } else if (gpio.deviceIsX3()) {
+#ifndef SIMULATOR
+    // On the UC8253 X3 a changed-pixels-only update leaves the charge of the
+    // pages read before it, and the page turns gray once the rails are off.
+    // One flash of the negative clears it, as on the other sleep screens.
+    if (display.displayBalancedForSleep()) return;
+#endif
     renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
   } else {
     renderer.displayBuffer(HalDisplay::FAST_REFRESH);
