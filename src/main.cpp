@@ -2286,8 +2286,15 @@ void setup() {
     // through to the sleep-wake "resume reader" logic, which fires on stale
     // openEpubPath + lastSleepFromReader from a prior session.
     // X4's HALF refresh is the same single-pass clean transition already used
-    // by network screens. Keep X3's existing full refresh behavior unchanged.
-    const auto homeRefreshMode = gpio.deviceIsX3() ? HalDisplay::FULL_REFRESH : HalDisplay::HALF_REFRESH;
+    // by network screens. On the UC8253 X3 a full refresh first drives white
+    // areas toward black, which shows as a gray bloom with traces of the last
+    // screen. The rails are off here, so its driver turns FAST into the single
+    // pass that drives every pixel straight to its color. The UC8279 X3 has no
+    // known old frame after the restart and keeps the full refresh.
+    const auto homeRefreshMode = !gpio.deviceIsX3() ? HalDisplay::HALF_REFRESH
+                                 : BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3
+                                     ? HalDisplay::FAST_REFRESH
+                                     : HalDisplay::FULL_REFRESH;
     activityManager.goHome(HomeMenuItem::NONE, homeRefreshMode);
   } else if (APP_STATE.openEpubPath.empty() || !APP_STATE.lastSleepFromReader ||
              mappedInputManager.isPressed(MappedInputManager::Button::Back) || APP_STATE.readerActivityLoadCount > 0) {
