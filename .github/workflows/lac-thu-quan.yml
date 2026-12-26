@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ca-nhan-hoa]
-    paths-ignore: ['**.md', 'docs/**']
+    paths-ignore: ['**.md', 'docs/**', '.github/phat-hanh/**', '.github/workflows/phat-hanh.yml']
 
 permissions:
   contents: read

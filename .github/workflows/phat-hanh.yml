@@ -1,0 +1,41 @@
+name: Lac Thu Quan - phat hanh
+
+# Pushing a tag such as "2.1.0-ltq.10" publishes the firmware that the last
+# successful build of ca-nhan-hoa made, after checking that it reports that
+# version. The text is .github/phat-hanh/<tag>.md, its first line the title.
+on:
+  push:
+    tags: ['*-ltq.*']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Collect firmware
+        run: |
+          run=$(gh run list --workflow lac-thu-quan.yml --branch ca-nhan-hoa --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "Build run: $run"
+          gh run download "$run" --dir build
+          mkdir -p release
+          version=${TAG%%-*}; name=${version%.*}
+          for pair in x3-x4:x3-x4 x4-pro:x4-pro metalio-4-plus:metalio_eink4_plus; do
+            from="build/lac-thu-quan-${pair%%:*}/firmware.bin"
+            grep -aq "$TAG-" "$from" || grep -aqF "$TAG" "$from" || { echo "$from is not $TAG"; exit 1; }
+            cp "$from" "release/lac-thu-quan-$name-${pair##*:}-firmware.bin"
+          done
+          cd release && ls -l && sha256sum ./*.bin | tee ../sha256.txt
+      - name: Publish
+        run: |
+          notes=".github/phat-hanh/$TAG.md"
+          title=$(head -n 1 "$notes" | sed 's/^# *//')
+          { tail -n +2 "$notes"; printf '\n<details><summary>Mã kiểm tra SHA-256</summary>\n\n```\n'; sed 's# \./# #' sha256.txt; printf '```\n\n</details>\n'; } > body.md
+          gh release create "$TAG" release/*.bin --title "$title" --notes-file body.md --latest --verify-tag
