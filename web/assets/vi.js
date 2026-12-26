@@ -14,7 +14,7 @@
     // Quản lý tệp
     "📤 Upload": "📤 Tải lên", "📁 New Folder": "📁 Thư mục mới", "🗑️ Delete Selected": "🗑️ Xóa mục đã chọn",
     "⚠️ Some files failed to upload": "⚠️ Một số tệp tải lên bị lỗi", "Retry All Failed Uploads": "Tải lại các tệp lỗi", "Retry": "Thử lại",
-    "Contents": "Nội dung", "Name": "Tên", "Type": "Loại", "Size": "Kích thước", "Actions": "Thao tác", "FOLDER": "THƯ MỤC",
+    "Contents": "Nội dung", "Name": "Tên", "Type": "Loại", "Size": "Cỡ", "Actions": "Thao tác", "FOLDER": "MỤC",
     "This folder is empty": "Thư mục này trống", "An error occurred while loading the files": "Có lỗi khi tải danh sách tệp",
     "Delete File": "Xóa tệp", "Delete Folder": "Xóa thư mục", "Move File": "Chuyển tệp", "Rename File": "Đổi tên tệp",
     "📤 Upload File": "📤 Tải tệp lên", "Select a file to upload to": "Chọn tệp để tải lên",
