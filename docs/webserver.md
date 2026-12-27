@@ -64,7 +64,7 @@ Wi-Fi network, or scan the QR code.
 2. Connect your phone or computer to the open Wi-Fi network:
 
 ```text
-CrossPoint-Reader
+Lac Thu Quan
 ```
 
 3. Open the URL shown on the reader. `http://crosspoint.local/` is preferred

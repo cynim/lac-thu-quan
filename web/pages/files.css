@@ -24,7 +24,7 @@ h2 {
       font-size: 1.1em;
     }
 .breadcrumb-inline a {
-      color: var(--accent-color);
+      color: var(--accent-text);
       text-decoration: none;
     }
 .breadcrumb-inline a:hover {
@@ -211,11 +211,14 @@ dialog.modal-overlay {
 .file-table tr:hover {
       background-color: var(--accent-color-10);
     }
+.file-table td:nth-child(4) {
+      white-space: nowrap;
+    }
 .epub-badge {
       display: inline-block;
       padding: 2px 9px;
       background-color: var(--accent-soft);
-      color: var(--accent-color);
+      color: var(--accent-text);
       border-radius: 999px;
       font-size: 0.75em;
       font-weight: 600;
@@ -235,13 +238,13 @@ dialog.modal-overlay {
 .folder-link,
     .file-link {
       word-break: break-word;
-      color: var(--accent-color);
+      color: var(--font-color);
       text-decoration: none;
       cursor: pointer;
     }
 .folder-link:hover,
     .file-link:hover {
-      color: var(--accent-hover-color);
+      color: var(--accent-text-hover);
       text-decoration: underline;
     }
 .upload-form {
@@ -284,7 +287,7 @@ dialog.modal-overlay {
       pointer-events: none;
     }
 .drop-zone.dragover .drop-zone-hint {
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
 .upload-btn {
       background-color: var(--accent-color);
@@ -388,7 +391,7 @@ dialog.modal-overlay {
       transition: color 0.2s;
     }
 .advanced-options-toggle:hover {
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
 /* Disable hover when disabled (opacity < 1) */
     .advanced-options-toggle[style*="opacity: 0.3"]:hover,
@@ -454,7 +457,7 @@ dialog.modal-overlay {
     }
 .setting-value {
       font-size: 0.8em;
-      color: var(--accent-color);
+      color: var(--accent-text);
       font-weight: 600;
     }
 /* Quality Slider */
@@ -557,7 +560,7 @@ dialog.modal-overlay {
     }
 .quality-preset:hover {
       background: var(--accent-color-10);
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
 .quality-preset.active {
       background: var(--accent-color);
@@ -687,7 +690,7 @@ dialog.modal-overlay {
     }
 .rotation-btn:hover {
       background: var(--accent-color-10);
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
 .rotation-btn.active {
       background: var(--accent-color);
@@ -719,7 +722,7 @@ dialog.modal-overlay {
     }
 .overlap-btn:hover {
       background: var(--accent-color-10);
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
 .overlap-btn.active {
       background: var(--accent-color);
@@ -1004,7 +1007,7 @@ dialog.modal-overlay {
     }
 #progress-fill {
       height: 100%;
-      background-color: var(--accent-color);
+      background-color: var(--success-color);
       width: 0%;
       transition: width 0.3s;
     }
@@ -1324,17 +1327,52 @@ dialog.modal-overlay {
       .modal h3 {
         font-size: 1.1em;
       }
+      /* Phones: name on its own full-width line, size and actions below it.
+         The type column goes; the icon and extension already say it. */
+      .file-table,
+      .file-table tbody {
+        display: block;
+        line-break: auto;
+      }
+      .file-table tr {
+        display: grid;
+        grid-template-columns: 32px 1fr auto;
+        align-items: center;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border-color);
+      }
+      .file-table th,
+      .file-table td {
+        border-bottom: 0;
+        padding: 4px 6px;
+      }
+      .file-table tr > :nth-child(1) {
+        grid-row: 1 / span 2;
+      }
+      .file-table td:nth-child(2) {
+        grid-column: 2 / span 2;
+        font-size: 1em;
+        overflow-wrap: anywhere;
+      }
+      .file-table tr > :nth-child(3),
+      .file-table th.actions-col {
+        display: none;
+      }
+      .file-table td:nth-child(4) {
+        grid-column: 2;
+        color: var(--label-color);
+      }
       .actions-col {
-        width: 120px;
+        width: auto;
       }
       .delete-btn,
       .rename-btn,
       .move-btn {
-        font-size: 1em;
-        padding: 2px 4px;
+        font-size: 1.1em;
+        padding: 6px 8px;
       }
       .action-icon-group {
-        gap: 4px;
+        gap: 8px;
       }
       .no-files {
         padding: 20px;
@@ -1396,7 +1434,7 @@ dialog.modal-overlay {
       line-height: 1.4;
     }
 .log-entry.success {
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
 .log-entry.error {
       color: #e74c3c;
@@ -1423,8 +1461,8 @@ dialog.modal-overlay {
       text-align: center;
     }
 .log-tag.convert {
-      background: rgba(110, 154, 130, 0.15);
-      color: var(--accent-color);
+      background: var(--accent-soft);
+      color: var(--accent-text);
     }
 .log-tag.split {
       background: rgba(243, 156, 18, 0.15);
@@ -1459,19 +1497,19 @@ dialog.modal-overlay {
       font-size: 0.9em;
     }
 .log-summary {
-      background: rgba(110, 154, 130, 0.08);
+      background: var(--accent-color-10);
       border: 1px solid var(--border-color);
       border-radius: 6px;
       margin-top: 12px;
       overflow: hidden;
     }
 .log-summary-title {
-      background: rgba(110, 154, 130, 0.15);
+      background: var(--accent-soft);
       padding: 8px 12px;
       font-weight: 600;
       font-size: 0.85em;
       border-bottom: 1px solid var(--border-color);
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
 .log-summary-table {
       width: 100%;
@@ -1494,7 +1532,7 @@ dialog.modal-overlay {
       text-align: right;
     }
 .log-summary-table .highlight {
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
 .log-summary-table .saved {
       color: #27ae60;
