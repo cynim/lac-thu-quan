@@ -35,13 +35,10 @@
 #endif
 
 bool CrossPointSettings::fadingFixSupported() {
-  const auto board = BoardConfig::ACTIVE.board;
-  if (board == BoardConfig::Board::XteinkX4 || board == BoardConfig::Board::XteinkX3) return true;
-#ifndef SIMULATOR
-  return board == BoardConfig::Board::XteinkX3Uc8279;
-#else
-  return false;
-#endif
+  // The white X4 fades in direct sun while its panel is powered. The X3 does not
+  // need the fix, and cutting its panel power after every page brings up traces
+  // of earlier screens.
+  return BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4;
 }
 
 void readAndValidate(FsFile& file, uint8_t& member, const uint8_t maxValue) {

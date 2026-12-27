@@ -6,7 +6,8 @@
     // Khung chung
     "Home": "Trang chủ", "File Manager": "Quản lý tệp", "Plugins": "Tiện ích", "Settings": "Cài đặt", "Fonts": "Phông chữ",
     "Cancel": "Hủy", "Confirm": "Xác nhận", "Notice": "Thông báo", "Confirm action": "Xác nhận thao tác",
-    "Close Dialog": "Đóng", "Dismiss": "Đóng", "CrossInk • Open Source": "Lạc Thư Quán • Mã nguồn mở",
+    "Close Dialog": "Đóng", "Dismiss": "Đóng", "Files": "Quản lý tệp",
+    "Lạc Thư Quán • Open Source • Based on CrossInk": "Lạc Thư Quán • Mã nguồn mở • Dựa trên CrossInk",
     "Upload": "Tải lên", "Delete": "Xóa", "Download": "Tải xuống", "Loading...": "Đang tải...", "Error": "Lỗi",
     // Trang chủ
     "Device Status": "Trạng thái máy", "Serial #": "Số sê-ri", "Version": "Phiên bản", "WiFi Status": "Trạng thái Wi-Fi",
@@ -182,6 +183,10 @@
     for (let n = it.nextNode(); n; n = it.nextNode()) n.nodeType === Node.TEXT_NODE ? text(n) : attrs(n);
   }
   document.documentElement.lang = "vi";
+  // "<folder> - Files - Lạc Thư Quán": only the page name is ours to translate.
+  const title = document.title.split(" - ");
+  if (title.length > 1) title[title.length - 2] = say(title[title.length - 2]);
+  document.title = title.join(" - ");
   walk(document.body);
   new MutationObserver((changes) => {
     for (const c of changes) {

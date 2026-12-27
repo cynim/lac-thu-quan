@@ -34,12 +34,12 @@ PLUGIN_HOST_SCRIPT = '<script src="/js/plugin-host.js"></script>'
 
 # slug -> (generated identifier, <title>, active nav, extra <head> markup)
 PAGES = {
-    "runner":   ("RunnerPageHtml",   "Plugins - CrossInk",           "plugins",  PLUGIN_HOST_SCRIPT),
-    "plugins":  ("PluginsPageHtml",  "Plugins - CrossInk",           "plugins",  PLUGIN_HOST_SCRIPT),
-    "home":     ("HomePageHtml",     "CrossInk",                     "home",     ""),
-    "files":    ("FilesPageHtml",    "Files - CrossInk",             "files",    '<script src="/js/jszip.min.js"></script>' + PLUGIN_HOST_SCRIPT),
-    "settings": ("SettingsPageHtml", "Settings - CrossInk Reader",   "settings", PLUGIN_HOST_SCRIPT),
-    "fonts":    ("FontsPageHtml",    "Fonts - CrossInk",             "fonts",    ""),
+    "runner":   ("RunnerPageHtml",   "Plugins - Lạc Thư Quán",           "plugins",  PLUGIN_HOST_SCRIPT),
+    "plugins":  ("PluginsPageHtml",  "Plugins - Lạc Thư Quán",           "plugins",  PLUGIN_HOST_SCRIPT),
+    "home":     ("HomePageHtml",     "Lạc Thư Quán",                     "home",     ""),
+    "files":    ("FilesPageHtml",    "Files - Lạc Thư Quán",             "files",    '<script src="/js/jszip.min.js"></script>' + PLUGIN_HOST_SCRIPT),
+    "settings": ("SettingsPageHtml", "Settings - Lạc Thư Quán",   "settings", PLUGIN_HOST_SCRIPT),
+    "fonts":    ("FontsPageHtml",    "Fonts - Lạc Thư Quán",             "fonts",    ""),
 }
 
 PRESERVE_TAGS = "pre|code|textarea|script|style"
