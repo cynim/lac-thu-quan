@@ -1759,8 +1759,16 @@ VisualText resolveVisualText(const char* text, std::string& visualBuffer, const 
   if (!text || *text == '\0') return {text, false};
   // Bidi reorders and mirrors codepoints but adds none from these ranges.
   const Utf8TextScan scan = utf8ScanText(text);
-  const char* plain =
-      scan.rtl || baseDir == BidiUtils::BidiBaseDir::RTL ? resolveBidiText(text, visualBuffer, baseDir) : text;
+  const char* plain = text;
+  if (scan.rtl || baseDir == BidiUtils::BidiBaseDir::RTL) {
+    plain = resolveBidiText(text, visualBuffer, baseDir);
+  } else if (strpbrk(text, "\xCC\xCD")) {
+    // Lead bytes of the combining accents. A file name can hold "e" and its
+    // accent apart (NFD); drawn as they are, the accents miss their letter.
+    // Book text comes composed, so this costs it one scan.
+    visualBuffer = utf8ComposeNfc(text);
+    plain = visualBuffer.c_str();
+  }
   if (scan.tokenPlanes) plain = replaceTokenPlanes(plain, visualBuffer);
   if (!scan.complexScript) return {plain, false};
   const auto font = fonts.find(fontId);

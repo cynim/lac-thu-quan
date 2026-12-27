@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Utf8.h>
+
 #include <string>
 #include <string_view>
 
@@ -36,8 +38,10 @@ inline bool split(const std::string_view path, std::string& title, std::string& 
   if (first.empty() || second.empty()) return false;
   std::string newTitle(first);
   newTitle.append(note);
-  title = std::move(newTitle);
-  author.assign(second);
+  // Names copied from a Mac or some cloud drives keep letters and accents apart
+  // (NFD), which the fonts cannot place.
+  title = utf8ComposeNfc(newTitle);
+  author = utf8ComposeNfc(std::string(second));
   return true;
 }
 
