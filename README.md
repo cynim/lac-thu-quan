@@ -70,8 +70,7 @@ Tải ở trang [Releases](https://github.com/cynim/lac-thu-quan/releases/latest
 
 | Máy | Đã thử |
 |---|---|
-| X3, X4 | Trình giả lập với truyện thật; các bản trước đã chạy trên X4 thật. Bản 2.1 chưa thử trên máy thật |
-| X4 Pro | Trình giả lập. Chưa thử trên máy thật |
+| X3, X4, X4 Pro | Đã chạy tốt trên máy thật (ltq.10). Thay đổi mới của từng bản: xem trang Releases |
 | Metalio E-Ink 4 Plus | Mới biên dịch thành công. Chưa thử trên máy thật |
 
 Đây là bản riêng, xin đừng gửi lỗi của bản này cho CrossInk hay CrossPoint.
