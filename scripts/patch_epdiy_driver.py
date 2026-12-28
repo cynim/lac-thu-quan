@@ -59,7 +59,6 @@ const EpdWaveform* swiftText(const EpdWaveform* base) {
   direct(15, 3, 2, 17);
   direct(15, 5, 2, 17);
   direct(0, 0, 1, 1);
-  direct(15, 15, 0, 0);
   phases = *from;
   phases.luts = table;
   mode.temp_ranges = 1;
@@ -101,7 +100,7 @@ EDITS = [
     ),
     (
         "  if (startAligned) waveform = fastStart;\n",
-        "  if (startAligned) waveform = wipe == 0 && swiftText(fastStart) ? swiftText(fastStart) : fastStart;\n",
+        "  if (startAligned) waveform = wipeAsked == 0 && swiftText(fastStart) ? swiftText(fastStart) : fastStart;\n",
     ),
     (
         "                   (how == Draw::Du && !kGray16SmallChangeDu);\n",
