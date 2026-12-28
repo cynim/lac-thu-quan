@@ -1950,10 +1950,9 @@ void CrossPointWebServer::handlePostStatusBars() {
 }
 
 void CrossPointWebServer::handleGetSettings() const {
-  // Own one request-scoped catalog; release descriptors and nested options
-  // when the response completes instead of retaining them throughout reading.
+  // One descriptor at a time: the whole list is a single ~18 KB block, which an
+  // X3/X4 with Wi-Fi up may not have in one piece.
   sdFontSystem.refreshIfDirty();
-  const auto settings = getBaseSettingsList();
   const auto& fontFamilies = sdFontSystem.registry().getFamilies();
   const SdCardFontFamilyInfo* selectedSdFamily =
       SETTINGS.sdFontFamilyName[0] == '\0' ? nullptr : sdFontSystem.registry().findFamily(SETTINGS.sdFontFamilyName);
@@ -1964,10 +1963,11 @@ void CrossPointWebServer::handleGetSettings() const {
 
   WebJsonWriter output(*server);
   bool seenFirst = false;
+  bool failed = false;
   JsonDocument doc;
 
-  for (const auto& s : settings) {
-    if (!s.key || !isWebSettingAvailable(s)) continue;  // Skip ACTION-only and unavailable entries.
+  forEachBaseSetting([&](SettingInfo&& s) {
+    if (failed || !s.key || !isWebSettingAvailable(s)) return;  // Skip ACTION-only and unavailable entries.
 
     doc.clear();
     doc["key"] = s.key;
@@ -2086,13 +2086,13 @@ void CrossPointWebServer::handleGetSettings() const {
         break;
       }
       default:
-        continue;
+        return;
     }
 
     if (doc.overflowed()) {
       LOG_ERR("WEB", "OOM: web settings entry");
       server->client().stop();
-      sdFontSystem.releaseRegistry();
+      failed = true;
       return;
     }
     if (seenFirst) output.append(",");
@@ -2100,10 +2100,12 @@ void CrossPointWebServer::handleGetSettings() const {
     output.flush();
     seenFirst = true;
     yield();  // Allow WiFi and other tasks to run during a slow send.
-  }
+  });
 
-  server->sendContent("]");
-  server->sendContent("");
+  if (!failed) {
+    server->sendContent("]");
+    server->sendContent("");
+  }
   sdFontSystem.releaseRegistry();
 }
 
@@ -2135,6 +2137,16 @@ void CrossPointWebServer::handlePostSettings() {
   const std::string previousFolder = SETTINGS.opdsDownloadFolder;
 
   sdFontSystem.refreshIfDirty();
+  // The list below is one block and a failed allocation restarts the reader.
+  // Refuse instead, so nothing already set is lost.
+  const size_t listBytes = getBaseSettingsCapacity() * sizeof(SettingInfo);
+  if (ESP.getMaxAllocHeap() < listBytes + 4096) {
+    LOG_ERR("WEB", "Settings not saved: largest block %u, need %u", static_cast<unsigned>(ESP.getMaxAllocHeap()),
+            static_cast<unsigned>(listBytes));
+    server->send(503, "text/plain", "Not enough memory to save settings. Restart the reader and try again.");
+    sdFontSystem.releaseRegistry();
+    return;
+  }
   const auto& settings = getSettingsList(&sdFontSystem.registry());
   int applied = 0;
   uint8_t CrossPointSettings::* twoFingerSwipeEdited = nullptr;

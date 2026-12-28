@@ -66,7 +66,7 @@
     "Upload .cpfont packs or static .ttf/.otf/.ttc fonts (up to 2 MiB per file). Collections use the first face.": "Tải lên gói .cpfont hoặc phông tĩnh .ttf/.otf/.ttc (tối đa 2 MiB mỗi tệp). Tệp nhiều phông chỉ dùng phông đầu.",
     // Cài đặt
     "Save Settings": "Lưu cài đặt", "Saving...": "Đang lưu...", "Save failed": "Lưu thất bại", "Failed to load": "Không tải được",
-    "Settings saved successfully!": "Đã lưu cài đặt!", "No changes to save.": "Không có thay đổi nào.", "Failed to load settings": "Không tải được cài đặt",
+    "Settings saved successfully!": "Đã lưu cài đặt!", "No changes to save.": "Không có thay đổi nào.", "Failed to load settings": "Không tải được cài đặt", "Try again": "Thử lại", "Not enough memory to save settings. Restart the reader and try again.": "Máy thiếu bộ nhớ nên chưa lưu cài đặt. Khởi động lại máy rồi thử lại.",
     "Failed to load status bars": "Không tải được thanh trạng thái", "Status bars saved.": "Đã lưu thanh trạng thái.", "Save Status Bars": "Lưu thanh trạng thái",
     "Book title": "Tên sách", "Chapter title": "Tên chương",
     "OPDS Servers": "Máy chủ OPDS", "+ Add Server": "+ Thêm máy chủ", "No OPDS servers configured": "Chưa có máy chủ OPDS",

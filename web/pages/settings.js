@@ -203,13 +203,23 @@ let allSettings = [];
     markChanged();
   }
 
+  // The reader drops a response it has no memory or signal for; the next try often gets through.
+  async function fetchSettings() {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetch('/api/settings');
+        if (!response.ok) throw new Error('Failed to load settings: ' + response.status);
+        return await response.json();
+      } catch (e) {
+        if (attempt === 3) throw e;
+        await new Promise(function(resolve) { setTimeout(resolve, attempt * 1500); });
+      }
+    }
+  }
+
   async function loadSettings() {
     try {
-      const response = await fetch('/api/settings');
-      if (!response.ok) {
-        throw new Error('Failed to load settings: ' + response.status);
-      }
-      allSettings = await response.json();
+      allSettings = await fetchSettings();
 
       // Store original values
       originalValues = {};
@@ -256,7 +266,8 @@ let allSettings = [];
     } catch (e) {
       console.error(e);
       document.getElementById('settings-container').innerHTML =
-        '<div class="card"><p style="text-align:center;color:#e74c3c;">Failed to load settings</p></div>';
+        '<div class="card"><p style="text-align:center;color:#e74c3c;">Failed to load settings</p>' +
+        '<p style="text-align:center;"><button class="btn-small btn-save-server" onclick="location.reload()">Try again</button></p></div>';
     }
   }
 
