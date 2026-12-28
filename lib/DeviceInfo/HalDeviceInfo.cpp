@@ -69,7 +69,11 @@ Snapshot capture() {
   info.frontlight = Frontlight.present() ? Presence::Available : Presence::Absent;
   info.rtc = presence(board.sensors.rtcType != BoardConfig::RtcType::None, halClock.isAvailable());
   info.imu = presence(board.sensors.imuType != BoardConfig::ImuType::None, halTiltSensor.isAvailable());
+#if CONFIG_IDF_TARGET_ESP32S31
+  info.chip = "ESP32-S31";  // this Arduino core does not name it yet ("UNKNOWN")
+#else
   info.chip = ESP.getChipModel();
+#endif
   info.chipRevision = ESP.getChipRevision();
   info.cores = ESP.getChipCores();
   info.cpuMHz = ESP.getCpuFreqMHz();

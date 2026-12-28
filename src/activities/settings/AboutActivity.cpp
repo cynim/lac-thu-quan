@@ -250,7 +250,7 @@ void AboutActivity::provideRow(void* user, uint16_t index, fui::ListItem& item) 
       break;
     case Chip:
       if (!s.simulated) {
-        snprintf(buf, size, "%s / %u", s.chip, s.chipRevision);
+        snprintf(buf, size, "%s / v%u.%u", s.chip, s.chipRevision / 100u, s.chipRevision % 100u);
         item.subtitle = buf;
       }
       break;
