@@ -1,19 +1,76 @@
-"""Metalio E-Ink 4 Plus: three changes to the SDK's panel driver, made in the checked-out submodule.
+"""Metalio E-Ink 4 Plus: four changes to the SDK's panel driver, made in the checked-out submodule.
 
 The build lets small changes of the gray interface take the short black/white drive
 (FREEINK_EPDIY_GRAY16_SMALL_CHANGE_DU). That drive knows black and white only, so:
 
 - a change that touches a cover's grays keeps the whole-panel pass, or the cover would
   come out as black and white patches;
-- only a change of an eighth of the screen or less takes it (a cursor step). Another page of
-  a list changes more, and that drive left the page before showing through;
 - after a short-drive frame over a book page the glass still counts as holding the page's
   deeper ink, so the next gray screen clears it as it does straight after a page.
+
+A page of text also gets a shorter table (swiftText). In the trimmed table black and white
+finish within 18 phases, but a gray letter edge that lands on old ink is wiped to white and
+drawn again, 28 phases, and the whole page waits for it. Those edges are two or three pushes
+away from black, so they are now moved straight there, as the vendor's DU table already does
+for the way back. Unchanged white is left alone, which also ends the faint flash of the paper
+at every turn; the page redrawn every few turns still refreshes it.
 """
 
 from pathlib import Path
 
 MARK = "g_coverChange"
+
+SWIFT = r"""// The start-aligned table with direct steps between ink and the two edge levels of
+// anti-aliased text (kGrayDark 3, kGrayLight 5). See scripts/patch_epdiy_driver.py.
+const EpdWaveform* swiftText(const EpdWaveform* base) {
+  static bool tried = false;
+  static EpdWaveformPhases phases = {};
+  static const EpdWaveformPhases* ranges[] = {&phases};
+  static EpdWaveformMode mode = {};
+  static const EpdWaveformMode* modes[] = {&mode};
+  static EpdWaveform swift = {};
+  if (tried) return phases.luts ? &swift : nullptr;
+  tried = true;
+  const EpdWaveformPhases* from = nullptr;
+  for (int i = 0; base && i < base->num_modes; ++i) {
+    if (base->mode_data[i]->type != MODE_GC16) continue;
+    mode = *base->mode_data[i];
+    from = mode.range_data[0];
+  }
+  if (!from || from->phases < 20) return nullptr;
+  const size_t bytes = static_cast<size_t>(from->phases) * 16 * 4;
+  auto* table = static_cast<uint8_t*>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM));
+  if (!table) return nullptr;
+  memcpy(table, from->luts, bytes);
+  // Pushes from phase 0: 1 toward black, 2 toward white.
+  const auto direct = [&](int to, int old, int action, int count) {
+    const int shift = 6 - 2 * (old % 4);
+    for (int f = 0; f < from->phases; ++f) {
+      uint8_t& cell = table[f * 64 + to * 4 + old / 4];
+      cell = static_cast<uint8_t>((cell & ~(3 << shift)) | ((f < count ? action : 0) << shift));
+    }
+  };
+  direct(0, 3, 1, 3);
+  direct(0, 5, 1, 4);
+  direct(3, 0, 2, 2);
+  direct(5, 0, 2, 3);
+  direct(3, 5, 1, 1);
+  direct(5, 3, 2, 1);
+  direct(15, 3, 2, 17);
+  direct(15, 5, 2, 17);
+  direct(0, 0, 1, 1);
+  direct(15, 15, 0, 0);
+  phases = *from;
+  phases.luts = table;
+  mode.temp_ranges = 1;
+  mode.range_data = ranges;
+  swift = *base;
+  swift.num_modes = 1;
+  swift.mode_data = modes;
+  return &swift;
+}
+
+"""
 
 EDITS = [
     (
@@ -37,6 +94,14 @@ EDITS = [
     (
         "  } else if (kGray16SmallChangeDu && kSmallChangeDivisor != 0 && fast && changed > 0 &&\n",
         "  } else if (kGray16SmallChangeDu && !g_coverChange && kSmallChangeDivisor != 0 && fast && changed > 0 &&\n"
+    ),
+    (
+        "bool drawFront(Draw how, const bool grayApprox = false) {\n",
+        SWIFT + "bool drawFront(Draw how, const bool grayApprox = false) {\n",
+    ),
+    (
+        "  if (startAligned) waveform = fastStart;\n",
+        "  if (startAligned) waveform = wipe == 0 && swiftText(fastStart) ? swiftText(fastStart) : fastStart;\n",
     ),
     (
         "                   (how == Draw::Du && !kGray16SmallChangeDu);\n",
