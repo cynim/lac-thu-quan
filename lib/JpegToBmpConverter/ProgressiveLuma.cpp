@@ -51,7 +51,7 @@ void inverseTransform(const int16_t* block, const uint16_t* quant, uint8_t out[6
 }
 }  // namespace
 
-int ProgressiveLuma::byte() {
+int ProgressiveLuma::nextByte() {
   if (inputAt_ >= inputSize_) {
     inputSize_ = ended_ ? 0 : read_(source_, work_->input, sizeof(work_->input));
     inputAt_ = 0;
@@ -64,9 +64,9 @@ int ProgressiveLuma::byte() {
   return work_->input[inputAt_++];
 }
 
-int ProgressiveLuma::word() {
-  const int high = byte();
-  const int low = byte();
+int ProgressiveLuma::nextWord() {
+  const int high = nextByte();
+  const int low = nextByte();
   return high < 0 || low < 0 ? -1 : high << 8 | low;
 }
 
@@ -74,13 +74,13 @@ void ProgressiveLuma::fill() {
   while (bitCount_ <= 24) {
     int next = 0;
     if (!marker_) {
-      next = byte();
+      next = nextByte();
       if (next < 0) {
         marker_ = 0xD9;
         next = 0;
       } else if (next == 0xFF) {
-        int code = byte();
-        while (code == 0xFF) code = byte();
+        int code = nextByte();
+        while (code == 0xFF) code = nextByte();
         if (code != 0) {
           marker_ = code < 0 ? 0xD9 : code;
           next = 0;
@@ -92,7 +92,7 @@ void ProgressiveLuma::fill() {
   }
 }
 
-int ProgressiveLuma::bits(const int count) {
+int ProgressiveLuma::takeBits(const int count) {
   if (count == 0) return 0;
   if (bitCount_ < count) fill();
   const int value = static_cast<int>(bitBuffer_ >> (32 - count));
@@ -105,27 +105,27 @@ int ProgressiveLuma::symbol(const Huffman& table) {
   if (bitCount_ < 16) fill();
   const uint16_t quick = table.quick[bitBuffer_ >> 24];
   if (quick) {
-    bits(quick >> 8);
+    takeBits(quick >> 8);
     return quick & 0xFF;
   }
   for (int length = 9; length <= 16; ++length) {
     const int32_t code = static_cast<int32_t>(bitBuffer_ >> (32 - length));
     if (code <= table.maxCode[length]) {
-      bits(length);
+      takeBits(length);
       return table.values[(code + table.valueOffset[length]) & 0xFF];
     }
   }
-  bits(16);  // no such code: damaged data
+  takeBits(16);  // no such code: damaged data
   return 0;
 }
 
 bool ProgressiveLuma::readTables(int length) {
   while (length > 0) {
-    const int info = byte();
+    const int info = nextByte();
     if (info < 0 || (info & 15) > 3) return false;
     const bool wide = info >> 4;
     for (int i = 0; i < 64; ++i) {
-      const int value = wide ? word() : byte();
+      const int value = wide ? nextWord() : nextByte();
       if (value < 0) return false;
       quant_[info & 3][kZigzag[i]] = static_cast<uint16_t>(value);
     }
@@ -136,21 +136,21 @@ bool ProgressiveLuma::readTables(int length) {
 
 bool ProgressiveLuma::readHuffman(int length) {
   while (length > 0) {
-    const int info = byte();
+    const int info = nextByte();
     if (info < 0 || (info & 15) > 3 || (info >> 4) > 1) return false;
     Huffman& table = (info >> 4 ? work_->ac : work_->dc)[info & 3];
     memset(&table, 0, sizeof(table));
     uint8_t counts[17] = {};
     int total = 0;
     for (int i = 1; i <= 16; ++i) {
-      const int count = byte();
+      const int count = nextByte();
       if (count < 0) return false;
       counts[i] = static_cast<uint8_t>(count);
       total += count;
     }
     if (total > 256) return false;
     for (int i = 0; i < total; ++i) {
-      const int value = byte();
+      const int value = nextByte();
       if (value < 0) return false;
       table.values[i] = static_cast<uint8_t>(value);
     }
@@ -175,16 +175,16 @@ bool ProgressiveLuma::readHuffman(int length) {
 }
 
 bool ProgressiveLuma::readFrame() {
-  if (rows_ || byte() != 8) return false;
-  height_ = word();
-  width_ = word();
-  componentCount_ = byte();
+  if (rows_ || nextByte() != 8) return false;
+  height_ = nextWord();
+  width_ = nextWord();
+  componentCount_ = nextByte();
   if (width_ <= 0 || height_ <= 0 || width_ > 4096 || height_ > 4096) return false;
   if (componentCount_ < 1 || componentCount_ > 4) return false;
   int maxH = 1, maxV = 1;
   for (int i = 0; i < componentCount_; ++i) {
     Component& c = components_[i];
-    const int id = byte(), sampling = byte(), quant = byte();
+    const int id = nextByte(), sampling = nextByte(), quant = nextByte();
     if (quant < 0 || quant > 3) return false;
     c.id = static_cast<uint8_t>(id);
     c.h = static_cast<uint8_t>(sampling >> 4);
@@ -228,13 +228,13 @@ void ProgressiveLuma::acFirst(int16_t* block, const Huffman& table) {
     const int run = code >> 4, size = code & 15;
     if (size) {
       k += run;
-      const int value = extend(bits(size), size) * (1 << low_);
+      const int value = extend(takeBits(size), size) * (1 << low_);
       if (k > spectralEnd_) return;
       if (block) block[kZigzag[k]] = static_cast<int16_t>(value);
     } else if (run == 15) {
       k += 15;
     } else {
-      endOfBandRun_ = (1 << run) - 1 + bits(run);
+      endOfBandRun_ = (1 << run) - 1 + takeBits(run);
       return;
     }
   }
@@ -243,7 +243,7 @@ void ProgressiveLuma::acFirst(int16_t* block, const Huffman& table) {
 void ProgressiveLuma::acRefine(int16_t* block, const Huffman& table) {
   const int16_t step = static_cast<int16_t>(1 << low_);
   const auto refine = [&](int16_t& value) {
-    if (bit() && (value & step) == 0) value = static_cast<int16_t>(value + (value > 0 ? step : -step));
+    if (nextBit() && (value & step) == 0) value = static_cast<int16_t>(value + (value > 0 ? step : -step));
   };
   int k = spectralStart_;
   if (endOfBandRun_ == 0) {
@@ -252,9 +252,9 @@ void ProgressiveLuma::acRefine(int16_t* block, const Huffman& table) {
       int run = code >> 4;
       int16_t fresh = 0;
       if (code & 15) {
-        fresh = bit() ? step : static_cast<int16_t>(-step);
+        fresh = nextBit() ? step : static_cast<int16_t>(-step);
       } else if (run < 15) {
-        endOfBandRun_ = (1 << run) + bits(run);
+        endOfBandRun_ = (1 << run) + takeBits(run);
         break;
       }
       for (; k <= spectralEnd_; ++k) {
@@ -290,9 +290,9 @@ void ProgressiveLuma::decodeBlock(int16_t* block, Component& component) {
   }
   if (high_ == 0) {
     const int size = symbol(work_->dc[component.dc]) & 15;
-    if (size) component.prediction += extend(bits(size), size);
+    if (size) component.prediction += extend(takeBits(size), size);
     if (block) block[0] = static_cast<int16_t>(component.prediction * (1 << low_));
-  } else if (bit() && block) {
+  } else if (nextBit() && block) {
     block[0] = static_cast<int16_t>(block[0] | 1 << low_);
   }
 }
@@ -301,10 +301,10 @@ bool ProgressiveLuma::restart() {
   bitBuffer_ = 0;
   bitCount_ = 0;
   while (!marker_) {
-    int next = byte();
+    int next = nextByte();
     if (next < 0) return false;
     if (next != 0xFF) continue;
-    while (next == 0xFF) next = byte();
+    while (next == 0xFF) next = nextByte();
     if (next < 0) return false;
     marker_ = next;
   }
@@ -316,12 +316,12 @@ bool ProgressiveLuma::restart() {
 }
 
 bool ProgressiveLuma::readScan() {
-  const int count = byte();
+  const int count = nextByte();
   if (!rows_ || count < 1 || count > componentCount_) return false;
   int chosen[4] = {};
   bool luma = false;
   for (int i = 0; i < count; ++i) {
-    const int id = byte(), tables = byte();
+    const int id = nextByte(), tables = nextByte();
     if (tables < 0) return false;
     int index = 0;
     while (index < componentCount_ && components_[index].id != id) ++index;
@@ -332,9 +332,9 @@ bool ProgressiveLuma::readScan() {
     chosen[i] = index;
     luma |= index == 0;
   }
-  spectralStart_ = byte();
-  spectralEnd_ = byte();
-  const int approximation = byte();
+  spectralStart_ = nextByte();
+  spectralEnd_ = nextByte();
+  const int approximation = nextByte();
   if (approximation < 0 || spectralStart_ > 63 || spectralEnd_ > 63 || spectralEnd_ < spectralStart_) return false;
   high_ = approximation >> 4;
   low_ = approximation & 15;
@@ -389,21 +389,21 @@ bool ProgressiveLuma::load(const ReadFn read, void* source) {
   if (!work_) return false;
   memset(work_.get(), 0, sizeof(Work));
   bool scanned = false;
-  bool ok = byte() == 0xFF && byte() == 0xD8;
+  bool ok = nextByte() == 0xFF && nextByte() == 0xD8;
   while (ok) {
     int code = marker_;
     marker_ = 0;
     // The next marker; after a scan that was not read this passes over its data.
     while (code == 0 || (code >= 0xD0 && code <= 0xD7)) {
-      int next = byte();
-      while (next >= 0 && next != 0xFF) next = byte();
-      while (next == 0xFF) next = byte();
+      int next = nextByte();
+      while (next >= 0 && next != 0xFF) next = nextByte();
+      while (next == 0xFF) next = nextByte();
       code = next;
       if (next < 0) break;
     }
     if (code < 0 || code == 0xD9) break;
     if (code == 0xD8 || code == 0x01) continue;
-    int length = word() - 2;
+    int length = nextWord() - 2;
     if (length < 0) break;
     if (code == 0xDB) {
       ok = readTables(length);
@@ -412,7 +412,7 @@ bool ProgressiveLuma::load(const ReadFn read, void* source) {
     } else if (code == 0xC2) {
       ok = readFrame();
     } else if (code == 0xDD) {
-      restartInterval_ = word();
+      restartInterval_ = nextWord();
       ok = restartInterval_ >= 0;
     } else if (code == 0xDA) {
       ok = readScan();
@@ -420,7 +420,7 @@ bool ProgressiveLuma::load(const ReadFn read, void* source) {
     } else if (code >= 0xC0 && code <= 0xCF) {
       ok = false;  // another kind of JPEG
     } else {
-      while (length-- > 0 && byte() >= 0) {
+      while (length-- > 0 && nextByte() >= 0) {
       }
     }
   }

@@ -46,11 +46,11 @@ class ProgressiveLuma {
     uint8_t input[1024];
   };
 
-  int byte();
-  int word();
+  int nextByte();
+  int nextWord();
   void fill();
-  int bit() { return bits(1); }
-  int bits(int count);
+  int nextBit() { return takeBits(1); }
+  int takeBits(int count);
   int symbol(const Huffman& table);
   static int extend(int value, int count) { return value < (1 << (count - 1)) ? value - (1 << count) + 1 : value; }
   bool readTables(int length);
