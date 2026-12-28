@@ -48,11 +48,13 @@
 #include "RecentBooksStore.h"
 #include "SavedItemsHomeActivity.h"
 #include "WifiCredentialStore.h"
+#include "activities/boot_sleep/CoverWall.h"
 #include "activities/settings/ClockSyncActivity.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "components/UITheme.h"
-#include "components/themes/dashboard/DashboardTheme.h"
+#include "components/themes/book/BookHomeThemes.h"
 #include "components/themes/desk/ReadingDeskTheme.h"
+#include "components/themes/device/DashboardParts.h"
 #include "components/themes/device/DeviceDashboardTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
@@ -297,11 +299,73 @@ HomeMenuEntries buildMinimalMenuItems(bool hasPlugins, bool hasReadingStats, boo
   return items;
 }
 
+bool isMinimalTheme() {
+  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::MINIMAL;
+}
+
+bool isReadingDeskTheme() {
+  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::READING_DESK;
+}
+
+bool isDeviceDashboardTheme() {
+  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::DEVICE_DASHBOARD;
+}
+
+bool isOneBookTheme() {
+  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::ONE_BOOK;
+}
+
+bool isCalendarBookTheme() {
+  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::CALENDAR_BOOK;
+}
+
+bool isBookHomeTheme() { return isOneBookTheme() || isCalendarBookTheme(); }
+
+// The front buttons of a reader without a touch screen are the menu itself.
+bool isCompactHome() { return isOneBookTheme() && OneBookTheme::compact(); }
+
+// Homes that draw the time and the battery themselves, and one cover.
+bool usesDashboardData() { return isDeviceDashboardTheme() || isBookHomeTheme(); }
+
+Rect singleCoverRect(const GfxRenderer& renderer) {
+  if (isOneBookTheme()) return OneBookTheme::layoutFor(renderer).cover;
+  if (isCalendarBookTheme()) return CalendarBookTheme::layoutFor(renderer).cover;
+  return DeviceDashboardTheme::layoutFor(renderer).cover;
+}
+
+bool usesMinimalHomeInteraction() { return isMinimalTheme(); }
+
+// From the top of the screen down. The compact home leaves out what its four
+// front buttons open.
+void appendBookHomeItems(HomeMenuEntries& items, bool hasPlugins, bool hasReadingStats, bool hasBookmarks,
+                         bool hasClippings) {
+  const bool compact = isCompactHome();
+  if (isCalendarBookTheme()) items.push({tr(STR_CLOCK_SYNC_NOW), UIIcon::Wifi, HomeMenuAction::SyncClock});
+  // The day's reading is on the screen from the first day, with nothing read yet.
+  if (hasReadingStats || SETTINGS.shouldTrackReadingStats()) {
+    items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
+  }
+  if (!compact) items.push({tr(STR_LIBRARY), Library, HomeMenuAction::Library});
+  items.push({tr(STR_BROWSE_FILES), Folder, HomeMenuAction::BrowseFiles});
+  if (hasBookmarks || hasClippings) {
+    items.push({savedItemsLabel(hasBookmarks, hasClippings), BookmarkIcon, HomeMenuAction::Bookmarks});
+  }
+  if (hasPlugins) items.push({tr(STR_PLUGINS), UIIcon::Plugins, HomeMenuAction::Plugins});
+  if (!compact) {
+    items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
+    items.push({tr(STR_SETTINGS_TITLE), Settings, HomeMenuAction::Settings});
+  }
+}
+
 HomeMenuEntries buildSelectableHomeMenuItems(bool hasPlugins, bool hasReadingStats, bool hasBookmarks,
                                              bool hasClippings, bool includeContinueReading) {
   HomeMenuEntries items;
   if (includeContinueReading) {
     items.push({tr(STR_CONTINUE_READING), Book, HomeMenuAction::ContinueReading});
+  }
+  if (isBookHomeTheme()) {
+    appendBookHomeItems(items, hasPlugins, hasReadingStats, hasBookmarks, hasClippings);
+    return items;
   }
   // The calendar of the device dashboard is an item of its own.
   if (SETTINGS.uiTheme == CrossPointSettings::UI_THEME::DEVICE_DASHBOARD) {
@@ -337,24 +401,6 @@ int findMenuActionIndex(const HomeMenuEntries& items, HomeMenuAction action) {
   }
   return -1;
 }
-
-bool isMinimalTheme() {
-  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::MINIMAL;
-}
-
-bool isDashboardTheme() {
-  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::DASHBOARD;
-}
-
-bool isReadingDeskTheme() {
-  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::READING_DESK;
-}
-
-bool isDeviceDashboardTheme() {
-  return static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::DEVICE_DASHBOARD;
-}
-
-bool usesMinimalHomeInteraction() { return isMinimalTheme() || isDashboardTheme(); }
 
 bool showMinimalHomeButtonHints(const MappedInputManager& mappedInput) { return !mappedInput.hasTouch(); }
 
@@ -562,6 +608,10 @@ static_assert(HomeActivity::kMaxCachedBooks >= LyraCarouselMetrics::values.homeR
 
 int HomeActivity::getMenuItemCount() const {
   if (coverGridUi) return static_cast<int>(recentBooks.size()) + (4 + hasPlugins);
+  if (isBookHomeTheme()) {
+    return getHomeMenuSelectionOffset(recentBooks) +
+           buildSelectableHomeMenuItems(hasPlugins, hasReadingStats, hasBookmarks, hasClippings, false).size();
+  }
   const auto& metrics = UITheme::getInstance().getMetrics();
   int count = 4;  // File Browser, Library, File transfer, Settings
   if (!metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
@@ -598,6 +648,12 @@ void HomeActivity::moveHomeSelection(const bool vertical, const int direction) {
   if (isDeviceDashboardTheme()) {
     addRow(0, books + 1);  // book and calendar, side by side
     addRow(books + 1, total - books - 1);
+  } else if (isBookHomeTheme()) {
+    int next = books;
+    if (isCalendarBookTheme()) addRow(next++, 1);  // above the book
+    addRow(0, books);
+    if (hasReadingStats || SETTINGS.shouldTrackReadingStats()) addRow(next++, 1);
+    addRow(next, total - next);
   } else if (isReadingDeskTheme()) {
     addRow(0, std::min(1, books));
     addRow(1, books - 1);
@@ -608,7 +664,10 @@ void HomeActivity::moveHomeSelection(const bool vertical, const int direction) {
   }
 
   int row = 0;
-  while (row + 1 < rowCount && selectorIndex >= rows[row].start + rows[row].count) ++row;
+  while (row + 1 < rowCount &&
+         (selectorIndex < rows[row].start || selectorIndex >= rows[row].start + rows[row].count)) {
+    ++row;
+  }
   const int column = selectorIndex - rows[row].start;
   if (vertical) {
     const Row& from = rows[row];
@@ -742,7 +801,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   Rect popupRect;
   // Every thumbnail generation path shows progress before its ZIP/image work.
   auto showLoadingProgress = [&](const int value) {
-    if (isReadingDeskTheme() || isDeviceDashboardTheme()) {
+    if (isReadingDeskTheme() || usesDashboardData()) {
       // Home already shows every title; the covers appear together when they are
       // ready. The popup would cost two more panel refreshes per book.
       if (coverBuffer) {
@@ -769,8 +828,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   const bool isCarouselTheme =
       static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::LYRA_CAROUSEL;
   const bool isMinimal = isMinimalTheme();
-  const bool isDashboard = isDashboardTheme();
-  const bool isDevice = isDeviceDashboardTheme();
+  const bool isDevice = usesDashboardData();
   const bool isDesk = isReadingDeskTheme() || isDevice;
   // The two sizes made together from one read of the source image.
   int centerW = LyraCarouselTheme::kCenterThumbW;
@@ -778,7 +836,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   int sideW = LyraCarouselTheme::kSideCoverW;
   int sideH = LyraCarouselTheme::kSideCoverH;
   if (isDevice) {
-    const Rect cover = DeviceDashboardTheme::layoutFor(renderer).cover;
+    const Rect cover = singleCoverRect(renderer);
     centerW = sideW = cover.width;
     centerH = sideH = cover.height;
   } else if (isDesk) {
@@ -788,8 +846,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
     sideW = desk.small[0].width;
     sideH = desk.small[0].height;
   }
-  const Rect homeCover = isDashboard ? DashboardTheme::getHomeCoverRect(renderer)
-                                     : (isMinimal ? MinimalTheme::getHomeCoverRect(renderer) : Rect{});
+  const Rect homeCover = isMinimal ? MinimalTheme::getHomeCoverRect(renderer) : Rect{};
   const size_t recentBookCount = recentBooks.size();
   // Home only loads kMaxCachedBooks recents; fixed storage avoids an aborting std::vector allocation on low heap.
   std::array<char, kMaxCachedBooks> bookUpdated{};
@@ -813,7 +870,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
         const bool hadSideThumb = Storage.exists(sidePath.c_str());
         // The desk shows only its first book large. Every other book was first
         // once, so its small cover is normally there already.
-        // The device dashboard has one cover, in one size.
+        // The dashboard and the book homes have one cover, in one size.
         if (isDevice && bookIdx > 0) break;
         const bool needsCenter = !isDesk || bookIdx == 0;
         const bool centerMissing = needsCenter && (!hadCenterThumb || thumbWantsGrayCopy(book, centerPath));
@@ -877,7 +934,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
         // Non-carousel: generate the active theme's thumbnail size.
         const bool supportsExactHomeThumb =
             FsHelpers::hasEpubExtension(book.path) || FsHelpers::hasXtcExtension(book.path);
-        const bool useExactHomeThumb = (isDashboard || isMinimal) && supportsExactHomeThumb;
+        const bool useExactHomeThumb = isMinimal && supportsExactHomeThumb;
         // Never pass fully clipped bounds to converters: zero dimensions select
         // their default thumbnail size instead of the layout's image size.
         if (useExactHomeThumb && (homeCover.width <= 0 || homeCover.height <= 0)) continue;
@@ -951,6 +1008,8 @@ void HomeActivity::onEnter() {
 
   Activity::onEnter();
 
+  coverWallDue = CoverWall::isSelected();
+  lastInputAtMs = millis();
   hasPlugins = SETTINGS.pluginsEnabled != 0;
   if (UITheme::hasCoverGridHome()) {
     coverGridUi = makeUniqueNoThrow<CoverGridHomeUi>(renderer);
@@ -1183,7 +1242,7 @@ void HomeActivity::loadDeskDetails() {
   if (deskDetailsLoaded) return;
   deskDetailsLoaded = true;
   loadAllBookStats();
-  if (isDeviceDashboardTheme()) loadDeviceDashboard();
+  if (usesDashboardData()) loadDeviceDashboard();
   std::array<float, ReadingDeskTheme::kBookCount> percent;
   percent.fill(-1.0f);
   const int count = std::min<int>(recentBooks.size(), ReadingDeskTheme::kBookCount);
@@ -1206,24 +1265,11 @@ struct CardSpaceRecord {
   uint64_t usedBytes = 0;
   uint64_t totalBytes = 0;
 };
-
-// False without a clock that can be trusted. `out` then still holds the last
-// known date, if there is one.
-bool dashboardTime(ReadingStatsDateTime& out) {
-  if (!getCurrentLocalDailyReadingDateTime(out)) return false;
-#ifdef SIMULATOR
-  return getenv("LTQ_NO_CLOCK") == nullptr;
-#else
-  if (out.date.year < 2025) return false;
-  if (halClock.isAvailable()) return SETTINGS.clockDateHasBeenSynced != 0;
-  return trustedtime::wallNow() != 0;
-#endif
-}
 }  // namespace
 
 void HomeActivity::refreshDashboardClock() {
   auto& data = DeviceDashboardTheme::data();
-  data.timeIsLive = dashboardTime(data.now);
+  data.timeIsLive = dashparts::localTime(data.now);
   data.batteryPercent = static_cast<uint8_t>(std::min<uint16_t>(100, powerManager.getBatteryPercentage()));
   dashClockCheckedAtMs = millis();
 }
@@ -1245,6 +1291,8 @@ void HomeActivity::loadDeviceDashboard() {
   data.finishedBooks = globalStats.completedBooks;
   data.totalReadingSeconds = globalStats.totalReadingSeconds;
   data.pagesTurned = globalStats.totalPagesTurned;
+
+  if (isBookHomeTheme()) return;  // the rest is shown by the dashboard only
 
   data.libraryBooks = -1;
   if (Storage.exists(library::libraryIndexPath())) {
@@ -1311,19 +1359,12 @@ void HomeActivity::updateHighlightedBookContext(const bool allowChapterTitleRead
   if (idx >= 0) {
     const RecentBook& book = recentBooks[idx];
     const bool isEpub = FsHelpers::hasEpubExtension(book.path);
-    const bool loadChapterTitle = isDashboardTheme();
     if (useCachedStats) {
       currentBookStats = visibleRecentBookStats(book, cachedBookStats[idx]);
       currentBookProgressPercent = cachedBookProgress[idx];
-      if (allowChapterTitleRead && loadChapterTitle && isEpub) {
-        currentBookChapterTitle = loadEpubHighlightedChapterTitle(book);
-      }
     } else {
       currentBookStats = loadRecentBookStats(book);
       currentBookProgressPercent = loadRecentBookProgress(book);
-      if (isEpub && allowChapterTitleRead && loadChapterTitle) {
-        currentBookChapterTitle = loadEpubHighlightedChapterTitle(book);
-      }
     }
   }
 
@@ -1782,6 +1823,19 @@ void HomeActivity::loop() {
   }
   if (handleCoverLongPress()) return;
 
+  // The lock screen's covers are made while nobody is pressing anything.
+  if (coverWallDue) {
+    if (mappedInput.wasAnyPressed() || mappedInput.wasAnyReleased() || !recentsLoaded) {
+      lastInputAtMs = millis();
+    } else if (millis() - lastInputAtMs >= 2500) {
+      coverWallDue = false;
+      if (!CoverWall::prepare(renderer, [] { return true; })) {
+        coverWallNow = true;
+        requestUpdate();
+      }
+    }
+  }
+
   if (coverGridUi) {
     const int touched = coverGridUi->selectedAction(mappedInput);
     if (coverGridUi->app.invalidated()) requestUpdate();
@@ -2088,21 +2142,22 @@ void HomeActivity::loop() {
   }
 
   // The dashboard clock moves on while the reader is awake on Home.
-  if (isDeviceDashboardTheme() && deskDetailsLoaded && millis() - dashClockCheckedAtMs >= 5000) {
+  if (usesDashboardData() && deskDetailsLoaded && millis() - dashClockCheckedAtMs >= 5000) {
     dashClockCheckedAtMs = millis();
     ReadingStatsDateTime now;
     const auto& shown = DeviceDashboardTheme::data();
-    if (dashboardTime(now) != shown.timeIsLive || (shown.timeIsLive && now.minute != shown.now.minute)) {
+    if (dashparts::localTime(now) != shown.timeIsLive || (shown.timeIsLive && now.minute != shown.now.minute)) {
       if (now.date.day != shown.now.date.day) deskDetailsLoaded = false;
       requestUpdate();
     }
   }
 
-  // Minimal and Dashboard already returned through their dedicated home
+  // Minimal already returned through its dedicated home
   // interaction path above. On other themes, Back opens the most recent book.
   // Requiring a press observed on Home ignores the stale release that can
   // arrive after Back closed the previous activity.
-  if (!carouselTouchOnly && !hasCarouselSwipe && mappedInput.wasReleased(MappedInputManager::Button::Back) &&
+  if (!isCompactHome() && !carouselTouchOnly && !hasCarouselSwipe &&
+      mappedInput.wasReleased(MappedInputManager::Button::Back) &&
       backPressSeen && !recentBooks.empty()) {
     onContinueReading();
     return;
@@ -2164,7 +2219,7 @@ void HomeActivity::loop() {
     return;
   }
 
-  if (!isCarousel && canSwapHomeBook() && mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
+  if (!isCarousel && !isCompactHome() && canSwapHomeBook() && mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
       mappedInput.getHeldTime() >= HOME_BOOK_SWAP_LONG_PRESS_MS) {
     homeBookSwapLongPressHandled = true;
     showNextRecentBookOnHome();
@@ -2369,6 +2424,37 @@ void HomeActivity::loop() {
       return;
     }
 
+    if (isCompactHome()) {
+      // Each front button opens what the tile above it says; the side buttons
+      // choose between the book, the statistics and the rarer items.
+      const int pressed = mappedInput.getPressedFrontButton();
+      if (pressed >= 0) frontPressSeen = pressed;
+      const int released = mappedInput.getReleasedFrontButton();
+      // A release whose press belonged to the previous screen is not ours.
+      if (released >= 0 && released == frontPressSeen) {
+        frontPressSeen = -1;
+        if (released == HalGPIO::BTN_BACK) {
+          activateSelectedHomeItem();
+        } else if (released == HalGPIO::BTN_CONFIRM) {
+          onLibraryOpen();
+        } else if (released == HalGPIO::BTN_LEFT) {
+          onFileTransferOpen();
+        } else if (released == HalGPIO::BTN_RIGHT) {
+          onSettingsOpen();
+        }
+        return;
+      }
+      const auto step = [this](const int direction) {
+        const int total = getMenuItemCount();
+        if (total <= 0) return;
+        selectorIndex = (selectorIndex + direction + total) % total;
+        requestUpdate();
+      };
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Up}, [&step] { step(-1); });
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Down}, [&step] { step(1); });
+      return;
+    }
+
     // Front buttons go left and right, the two side buttons up and down.
     using Button = MappedInputManager::Button;
     buttonNavigator.onPressAndContinuous({Button::Left, Button::Left}, [this] { moveHomeSelection(false, -1); });
@@ -2459,6 +2545,20 @@ void HomeActivity::render(RenderLock&&) {
     return;
   }
 
+  if (coverWallNow) {
+    coverWallNow = false;
+    // Reading a cover from its book needs the memory of the cover snapshot.
+    freeCoverBuffer();
+    coverRendered = false;
+    const bool done = CoverWall::prepare(renderer, [this] {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+      if (gpio.rawInputActive()) return true;  // its keys and touch raise no edge of their own
+#endif
+      return mappedInput.hasPendingActivity();
+    });
+    if (!done) coverWallDue = true;
+  }
+
   invalidatePolarityMismatchedCaches();
 
   const auto& metrics = UITheme::getInstance().getMetrics();
@@ -2529,7 +2629,7 @@ void HomeActivity::render(RenderLock&&) {
     GUI.drawRecentBookCover(renderer, Rect{safe.x, homeTop, safe.width, metrics.homeCoverTileHeight}, recentBooks,
                             selectorIndex, coverRendered, coverBufferStored, bufferRestored,
                             std::bind(&HomeActivity::storeCoverBuffer, this),
-                            (isDashboardTheme() || hasAnyBookStats(currentBookStats)) ? &currentBookStats : nullptr,
+                            hasAnyBookStats(currentBookStats) ? &currentBookStats : nullptr,
                             currentBookProgressPercent, &globalStats, currentBookChapterTitle.c_str());
 
     const int homeNavCount = minimalHomeNavCount(!recentBooks.empty());
@@ -2630,7 +2730,7 @@ void HomeActivity::render(RenderLock&&) {
     homeCoverTileHeight = std::clamp(maxCoverHeight, 0, metrics.homeCoverTileHeight);
   }
 
-  if (!isDeviceDashboardTheme())  // it shows the clock and the battery itself
+  if (!usesDashboardData())  // they show the clock and the battery themselves
     GUI.drawHeader(renderer, UITheme::getHeaderRect(renderer, metrics.homeTopPadding),
                  metrics.homeContinueReadingInMenu && !recentBooks.empty() ? recentBooks[0].title.c_str() : nullptr,
                  nullptr, false, true, true);
@@ -2645,11 +2745,11 @@ void HomeActivity::render(RenderLock&&) {
   if (isReadingDeskTheme()) {
     loadDeskDetails();
     homeCoverTileHeight = coverRectH = ReadingDeskTheme::layoutFor(renderer).area.height;
-  } else if (isDeviceDashboardTheme()) {
+  } else if (usesDashboardData()) {
     loadDeskDetails();
     refreshDashboardClock();
     // Only the cover comes from the card; the snapshot holds nothing else.
-    const Rect cover = DeviceDashboardTheme::layoutFor(renderer).cover;
+    const Rect cover = singleCoverRect(renderer);
     coverRectX = cover.x;
     coverRectY = cover.y;
     coverRectW = cover.width;
@@ -2677,11 +2777,16 @@ void HomeActivity::render(RenderLock&&) {
       [&menuItems](int index) { return menuItems[index].icon; });
 
   const char* readLabel = recentBooks.empty() ? "" : tr(STR_READ);
-  // RoundedRaff is one column: its front buttons step up and down like the side ones.
-  const bool oneColumn = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::ROUNDEDRAFF;
-  const auto labels = mappedInput.mapLabels(readLabel, tr(STR_SELECT), oneColumn ? tr(STR_DIR_UP) : tr(STR_DIR_LEFT),
-                                            oneColumn ? tr(STR_DIR_DOWN) : tr(STR_DIR_RIGHT));
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  if (isCompactHome()) {
+    const bool onBook = selectorIndex < getHomeMenuSelectionOffset(recentBooks);
+    const char* const frontLabels[4] = {onBook ? readLabel : tr(STR_OPEN), tr(STR_LIBRARY), tr(STR_COPY_FILES),
+                                        tr(STR_SETTINGS_SHORT)};
+    const UIIcon frontIcons[4] = {onBook ? Book : menuItems[menuSelectedIndex].icon, Library, Transfer, Settings};
+    OneBookTheme::drawFrontButtons(renderer, frontLabels, frontIcons);
+  } else {
+    const auto labels = mappedInput.mapLabels(readLabel, tr(STR_SELECT), tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT));
+    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  }
 
   displayHomeBuffer();
 

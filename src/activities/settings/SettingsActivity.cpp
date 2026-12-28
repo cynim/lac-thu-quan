@@ -2069,21 +2069,9 @@ void SettingsActivity::buildSettingsScreen(UiApp::ScreenType& screen) {
   // with an underline. The 1px rule under the band is always there.
   const bool tabsFocused = selectedSettingIndex == 0;
   const bool borderedTabs = metrics.tabBarAppearance == ThemeTabBarAppearance::BorderedText;
-  const bool roundedRaffTabs = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::ROUNDEDRAFF;
   tabProps.divider = true;
   fui::StyleSet tabStyles;
-  if (roundedRaffTabs) {
-    // RoundedRaff's tabs have always sat on white, with the selected pill
-    // turning dark gray after focus moves into the settings list.
-    tabStyles.explicitlySet = true;
-    tabStyles.normal.foreground = fui::Paint::solid(fui::Color::Black);
-    tabStyles.selected.background = fui::Paint::solid(tabsFocused ? fui::Color::Black : fui::Color::DarkGray);
-    tabStyles.selected.foreground = fui::Paint::solid(fui::Color::White);
-    tabStyles.selected.radius = 18;
-    tabStyles.focused = tabStyles.selected;
-    tabStyles.active = tabStyles.selected;
-    tabProps.tabStyles = tabStyles;
-  } else if (!borderedTabs) {
+  if (!borderedTabs) {
     tabStyles.explicitlySet = true;
     tabStyles.normal.foreground = fui::Paint::solid(fui::Color::Black);
     if (tabsFocused) {
@@ -2118,7 +2106,7 @@ void SettingsActivity::buildSettingsScreen(UiApp::ScreenType& screen) {
       fui::TabBarProps railProps = tabProps;
       railProps.tabs = &tabs[i];
       railProps.count = 1;
-      if (!roundedRaffTabs && !borderedTabs && tabsFocused) {
+      if (!borderedTabs && tabsFocused) {
         screen.target().fill(tabRect, fui::Paint::dither(fui::Color::LightGray));
       }
       drawUiTabBar(screen, railProps, tabRect, metrics.tabBarAppearance);
@@ -2131,7 +2119,7 @@ void SettingsActivity::buildSettingsScreen(UiApp::ScreenType& screen) {
 #endif
   {
     const fui::Rect tabRect = screen.takeTop(tabBand);
-    if (!roundedRaffTabs && !borderedTabs && tabsFocused) {
+    if (!borderedTabs && tabsFocused) {
       screen.target().fill(tabRect, fui::Paint::dither(fui::Color::LightGray));
     }
     drawUiTabBar(screen, tabProps, tabRect, metrics.tabBarAppearance);
@@ -2180,7 +2168,7 @@ void SettingsActivity::buildSettingsScreen(UiApp::ScreenType& screen) {
         activeSubmenu == SettingAction::ControlsSideButtons
             ? (settings[i].nameId == StrId::STR_DIR_LEFT ? leftUpLabel.c_str() : rightDownLabel.c_str())
             : I18N.get(settings[i].nameId);
-    item.label = isSectionHeader ? uiListSectionHeaderLabel(values[i], sectionLabel)
+    item.label = isSectionHeader ? sectionLabel
                                  : (directionIcon ? "" : I18N.get(settings[i].nameId));
     item.icon = itemIcon;
     if (!isSectionHeader && !values[i].empty()) item.value = values[i].c_str();
@@ -2209,7 +2197,6 @@ void SettingsActivity::buildSettingsScreen(UiApp::ScreenType& screen) {
     props.headerText = screen.theme().smallText;
     props.headerText.bold = true;
   }
-  configureUiListSectionHeaders(props, screen.theme());
   const auto rows = configureUiList(props, screen.theme(), screen.body());
   visibleRows = rows > 0 ? rows : 1;
   topIndex = scrollListBy(topIndex, 0, visibleRows, settingsCount);  // clamp to range

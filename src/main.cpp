@@ -289,6 +289,8 @@ EpdFontFamily bitter16FontFamily(&bitter16RegularFont, &bitter16BoldFont, &bitte
 #include <builtinFonts/bitter_ui_8_regular.h>
 #include <builtinFonts/bitter_ui_clock_24.h>
 #include <builtinFonts/bitter_ui_clock_36_2bit.h>
+#include <builtinFonts/bitter_ui_clock_52.h>
+#include <builtinFonts/bitter_ui_clock_60_2bit.h>
 #include <builtinFonts/bitter_ui_lunar_6.h>
 #include <builtinFonts/bitter_ui_lunar_9_2bit.h>
 #include <builtinFonts/bitter_ui_8_regular_2bit.h>
@@ -330,6 +332,8 @@ EpdFontFamily ui12FontFamily(&ui12RegularFont, &ui12BoldFont, nullptr, nullptr, 
 
 EpdFont dashClockFont(kNativeUiFaces ? &bitter_ui_clock_36_2bit : &bitter_ui_clock_24);
 EpdFontFamily dashClockFontFamily(&dashClockFont);
+EpdFont dashBigFont(kNativeUiFaces ? &bitter_ui_clock_60_2bit : &bitter_ui_clock_52);
+EpdFontFamily dashBigFontFamily(&dashBigFont);
 EpdFont dashLunarFont(kNativeUiFaces ? &bitter_ui_lunar_9_2bit : &bitter_ui_lunar_6);
 EpdFontFamily dashLunarFontFamily(&dashLunarFont);
 
@@ -1618,6 +1622,7 @@ void setupDisplayAndFonts(const bool seamless, const bool loadReaderResources, b
     renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
   }
   renderer.insertFont(DASH_CLOCK_FONT_ID, dashClockFontFamily);
+  renderer.insertFont(DASH_BIG_FONT_ID, dashBigFontFamily);
   renderer.insertFont(DASH_LUNAR_FONT_ID, dashLunarFontFamily);
   if (builtInUiOnly) return;  // Recovery must not open SD fonts, caches or other private data.
   loadCardInterfaceFont(renderer, kNativeUiFaces);

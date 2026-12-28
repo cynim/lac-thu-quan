@@ -32,6 +32,7 @@
 #include "../reader/XtcReaderActivity.h"
 #include "AppCapabilities.h"
 #include "AppVersion.h"
+#include "CoverWall.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "ImageFolderIndex.h"
@@ -647,7 +648,8 @@ void SleepActivity::paintSleepScreen() {
   const bool sleepScreenUsesRecentBooks = sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::READING_STATS_SLEEP ||
                                           sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_SLEEP ||
                                           sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS_SLEEP ||
-                                          sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::DASHBOARD_SLEEP;
+                                          sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::DASHBOARD_SLEEP ||
+                                          CoverWall::isSelected();
   const std::string& recentBookPath = currentBookPath.empty() ? APP_STATE.openEpubPath : currentBookPath;
   if (sleepScreenUsesRecentBooks && !recentBookPath.empty()) {
     RECENT_BOOKS.ensureLoaded();
@@ -682,6 +684,8 @@ void SleepActivity::paintSleepScreen() {
       return renderMinimalStatsSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::DASHBOARD_SLEEP):
       return renderDashboardSleepScreen();
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER_WALL_SLEEP):
+      return renderCoverWallSleepScreen();
     default:
       return renderDefaultSleepScreen();
   }
@@ -1165,6 +1169,26 @@ void SleepActivity::renderDashboardSleepScreen() const {
   theme.drawSleepScreen(renderer, book, &bookStats, &globalStats, progressPercent, chapterTitle.c_str(),
                         sleepCoverFilterInvertsGeneratedScreen());
   displayMonochromeSleepScreen();
+}
+
+void SleepActivity::renderCoverWallSleepScreen() const {
+  const std::string& path = currentBookPath.empty() ? APP_STATE.openEpubPath : currentBookPath;
+  RECENT_BOOKS.ensureLoaded();
+  if (RECENT_BOOKS.getCount() == 0) return renderDefaultSleepScreen();
+  // Normally all there. A book opened for the first time since Home was last
+  // shown lacks its own; the rest waits for Home when it takes too long.
+  const unsigned long startedAt = millis();
+  CoverWall::prepare(renderer, [startedAt] { return millis() - startedAt > 3000; });
+  const std::string chapter = CoverWall::showsChapter(renderer) ? loadChapterTitleForPath(path) : std::string{};
+#if CROSSPOINT_GRAY_UI
+  const bool grayFrame = renderer.beginGrayFrame();
+#endif
+  CoverWall::draw(renderer, path, chapter);
+  if (sleepCoverFilterInvertsGeneratedScreen()) renderer.invertScreen();
+  displayMonochromeSleepScreen();
+#if CROSSPOINT_GRAY_UI
+  if (grayFrame) renderer.endGrayFrame();
+#endif
 }
 
 void SleepActivity::renderLastScreenSleepScreen() const {

@@ -75,7 +75,8 @@ void Lyra3CoversTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, con
 
         if (!hasCover) {
           drawLogoCover(renderer, Rect{tileX + hPaddingInSelection, tileY + hPaddingInSelection,
-                                       tileWidth - 2 * hPaddingInSelection, Lyra3CoversMetrics::values.homeCoverHeight});
+                                       tileWidth - 2 * hPaddingInSelection, Lyra3CoversMetrics::values.homeCoverHeight},
+                        recentBooks[i].title.c_str(), true, recentBooks[i].author.c_str());
         }
       }
 

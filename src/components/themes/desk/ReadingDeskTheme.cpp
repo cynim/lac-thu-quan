@@ -11,9 +11,9 @@
 
 #include "RecentBooksStore.h"
 #include "activities/reader/BookReadingStats.h"
-#include "components/LogoCover.h"
 #include "components/TouchRegistry.h"
 #include "components/UITheme.h"
+#include "components/themes/device/DashboardParts.h"
 #include "fontIds.h"
 
 namespace {
@@ -32,28 +32,6 @@ void drawBar(const GfxRenderer& renderer, const int x, const int y, const int wi
   renderer.drawRect(x, y, width, kBarHeight, true);
   const int filled = static_cast<int>(static_cast<float>(width) * std::clamp(percent, 0.0f, 100.0f) / 100.0f);
   if (filled > 0) renderer.fillRect(x, y, filled, kBarHeight, true);
-}
-
-// The thumbnail is made at exactly this size, so nothing is scaled here.
-void drawCover(const GfxRenderer& renderer, const Rect& rect, const RecentBook& book, const bool withTitle) {
-  bool drawn = false;
-  if (!book.coverBmpPath.empty()) {
-    const std::string path = UITheme::getCoverThumbPath(book.coverBmpPath, rect.width, rect.height, false);
-    HalFile file;
-    if (Storage.exists(path.c_str()) && Storage.openFileForRead("HOME", path, file)) {
-      Bitmap bitmap(file);
-      if (bitmap.parseHeaders() == BmpReaderError::Ok) {
-        renderer.drawBitmap(bitmap, rect.x, rect.y, rect.width, rect.height);
-        drawn = true;
-      }
-      file.close();
-    }
-  }
-  if (drawn) {
-    renderer.drawRect(rect.x, rect.y, rect.width, rect.height, true);
-  } else {
-    drawLogoCover(renderer, rect, withTitle ? book.title.c_str() : nullptr);
-  }
 }
 
 int drawLines(const GfxRenderer& renderer, const int font, const Rect& box, int y, const char* text, const int maxLines,
@@ -119,8 +97,8 @@ void ReadingDeskTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, con
   // Artwork: read from the SD card once, then restored from RAM while moving
   // the selection (when the snapshot fits).
   if (!coverRendered) {
-    drawCover(renderer, layout.cover, recentBooks[0], false);
-    for (int i = 1; i < count; ++i) drawCover(renderer, layout.small[i - 1], recentBooks[i], true);
+    dashparts::drawCover(renderer, layout.cover, recentBooks[0]);
+    for (int i = 1; i < count; ++i) dashparts::drawCover(renderer, layout.small[i - 1], recentBooks[i]);
     coverBufferStored = storeCoverBuffer();
     coverRendered = coverBufferStored;
   }

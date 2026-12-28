@@ -95,9 +95,15 @@ class HomeActivity final : public Activity {
   std::string deskChapterTitle;
   bool deskDetailsLoaded = false;
   void loadDeskDetails();
-  // Device dashboard.
+  int frontPressSeen = -1;  // compact home
+  // Device dashboard and the book homes.
   unsigned long dashClockCheckedAtMs = 0;
   bool cardSpaceDue = false;
+  // Covers of the "Tường bìa" lock screen: asked for by the loop when idle,
+  // made by the render task.
+  bool coverWallDue = false;
+  bool coverWallNow = false;
+  unsigned long lastInputAtMs = 0;
   void loadDeviceDashboard();
   void refreshDashboardClock();
   void refreshCardSpace();

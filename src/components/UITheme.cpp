@@ -21,14 +21,13 @@
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
 #include "components/themes/BaseTheme.h"
-#include "components/themes/dashboard/DashboardTheme.h"
+#include "components/themes/book/BookHomeThemes.h"
 #include "components/themes/desk/ReadingDeskTheme.h"
 #include "components/themes/device/DeviceDashboardTheme.h"
 #include "components/themes/lyra/Lyra3CoversTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/lyra/LyraTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
-#include "components/themes/roundedraff/RoundedRaffTheme.h"
 #include "fontIds.h"
 
 namespace {
@@ -84,12 +83,12 @@ UITheme::UITheme() : currentMetrics(&LyraMetrics::values), currentTheme(std::mak
 }
 
 void UITheme::reload() {
-  // Lac Thu Quan keeps five homes. A reader set to one that was taken out (or a
+  // Lac Thu Quan has five homes. A reader set to one that was taken out (or a
   // settings file from the official firmware) moves to the three-cover home.
   switch (SETTINGS.uiTheme) {
     case CrossPointSettings::UI_THEME::LYRA_3_COVERS:
-    case CrossPointSettings::UI_THEME::ROUNDEDRAFF:
-    case CrossPointSettings::UI_THEME::DASHBOARD:
+    case CrossPointSettings::UI_THEME::ONE_BOOK:
+    case CrossPointSettings::UI_THEME::CALENDAR_BOOK:
     case CrossPointSettings::UI_THEME::READING_DESK:
     case CrossPointSettings::UI_THEME::DEVICE_DASHBOARD:
       break;
@@ -120,15 +119,15 @@ bool UITheme::hasCoverGridHome() {
 
 void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
   switch (type) {
-    case CrossPointSettings::UI_THEME::ROUNDEDRAFF:
-      LOG_DBG("UI", "Using RoundedRaff theme");
-      currentTheme = std::make_unique<RoundedRaffTheme>();
-      currentMetrics = &RoundedRaffMetrics::values;
+    case CrossPointSettings::UI_THEME::ONE_BOOK:
+      LOG_DBG("UI", "Using One Book theme");
+      currentTheme = std::make_unique<OneBookTheme>();
+      currentMetrics = &BookHomeMetrics::values;
       break;
-    case CrossPointSettings::UI_THEME::DASHBOARD:
-      LOG_DBG("UI", "Using Dashboard theme");
-      currentTheme = std::make_unique<DashboardTheme>();
-      currentMetrics = &DashboardMetrics::values;
+    case CrossPointSettings::UI_THEME::CALENDAR_BOOK:
+      LOG_DBG("UI", "Using Calendar and Book theme");
+      currentTheme = std::make_unique<CalendarBookTheme>();
+      currentMetrics = &BookHomeMetrics::values;
       break;
     case CrossPointSettings::UI_THEME::READING_DESK:
       LOG_DBG("UI", "Using Reading Desk theme");

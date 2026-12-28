@@ -41,6 +41,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     MINIMAL_STATS_SLEEP = 10,
     DASHBOARD_SLEEP = 11,
     COVER_OVERLAY = 12,
+    COVER_WALL_SLEEP = 13,
     SLEEP_SCREEN_MODE_COUNT
   };
   enum SLEEP_SCREEN_COVER_MODE { FIT = 0, CROP = 1, SLEEP_SCREEN_COVER_MODE_COUNT };
@@ -382,7 +383,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     COVER_GRID = 7,
     READING_DESK = 8,
     DEVICE_DASHBOARD = 9,
-    UI_THEME_COUNT = 10
+    ONE_BOOK = 10,
+    CALENDAR_BOOK = 11,
+    UI_THEME_COUNT = 12
   };
   enum RECENT_BOOKS_VIEW { RECENT_BOOKS_LIST = 0, RECENT_BOOKS_GRID = 1, RECENT_BOOKS_VIEW_COUNT };
 

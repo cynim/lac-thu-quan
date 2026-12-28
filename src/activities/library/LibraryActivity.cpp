@@ -1543,7 +1543,8 @@ void LibraryActivity::buildGrid(UiApp::ScreenType& screen) {
     if (!drawn) {
       renderer.fillRoundedRect(x, y, coverWidth, coverHeight, GRID_COVER_CORNER_RADIUS, Color::White);
       if (coverWidth >= 36 && coverHeight >= 36)
-        drawLogoCover(renderer, Rect{x, y, coverWidth, coverHeight});
+        drawLogoCover(renderer, Rect{x, y, coverWidth, coverHeight}, available ? rowScratch.title.c_str() : nullptr,
+                      false, available ? rowScratch.author.c_str() : nullptr);
     }
     renderer.maskRoundedRectOutsideCorners(x, y, coverWidth, coverHeight, GRID_COVER_CORNER_RADIUS, Color::White);
     renderer.drawRoundedRect(x, y, coverWidth, coverHeight, 2, GRID_COVER_CORNER_RADIUS, true);

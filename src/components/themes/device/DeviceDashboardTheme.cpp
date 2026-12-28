@@ -1,9 +1,11 @@
 #include "DeviceDashboardTheme.h"
 
 #include <GfxRenderer.h>
+#include <HalClock.h>
 #include <HalStorage.h>
 #include <I18n.h>
 #include <LunarCalendar.h>
+#include <TrustedTime.h>
 
 #include <algorithm>
 #include <cmath>
@@ -13,6 +15,7 @@
 #include <vector>
 
 #include "CrossPointSettings.h"
+#include "DashboardParts.h"
 #include "DeviceDashboardFonts.h"
 #include "RecentBooksStore.h"
 #include "activities/reader/BookReadingStats.h"
@@ -22,6 +25,8 @@
 #include "components/UiAppHelpers.h"
 #include "components/icons/dashboardIcons.h"
 #include "fontIds.h"
+
+using namespace dashparts;
 
 namespace {
 constexpr int kSide = 16;
@@ -34,18 +39,6 @@ constexpr auto kBold = EpdFontFamily::BOLD;
 constexpr char kWeekdays[] = "T2|T3|T4|T5|T6|T7|CN";
 constexpr char kWeekdayNames[] = "Thứ Hai|Thứ Ba|Thứ Tư|Thứ Năm|Thứ Sáu|Thứ Bảy|Chủ Nhật";
 constexpr char kLunarFormat[] = "%u/%u âm, năm %s %s";
-constexpr char kSetClock[] = "Ấn để cập nhật giờ";
-
-void drawCentered(const GfxRenderer& renderer, const int font, const int cx, const int y, const char* text,
-                  const EpdFontFamily::Style style = EpdFontFamily::REGULAR, const bool black = true) {
-  renderer.drawText(font, cx - renderer.getTextWidth(font, text, style) / 2, y, text, black, style);
-}
-
-void drawFitted(const GfxRenderer& renderer, const int font, const int cx, const int y, const char* text,
-                const int width, const EpdFontFamily::Style style = EpdFontFamily::REGULAR) {
-  const auto fitted = renderer.truncatedText(font, text, width, style);
-  drawCentered(renderer, font, cx, y, fitted.c_str(), style);
-}
 
 // The n-th '|'-separated part of a translated list.
 void listPart(const char* list, int index, char* out, const size_t size) {
@@ -57,6 +50,144 @@ void listPart(const char* list, int index, char* out, const size_t size) {
   out[used] = '\0';
 }
 
+}  // namespace
+
+namespace dashparts {
+const char* const kSetClockText = "Ấn để cập nhật giờ";
+
+void drawCentered(const GfxRenderer& renderer, const int font, const int cx, const int y, const char* text,
+                  const EpdFontFamily::Style style, const bool black) {
+  renderer.drawText(font, cx - renderer.getTextWidth(font, text, style) / 2, y, text, black, style);
+}
+
+void drawFitted(const GfxRenderer& renderer, const int font, const int cx, const int y, const char* text,
+                const int width, const EpdFontFamily::Style style) {
+  const auto fitted = renderer.truncatedText(font, text, width, style);
+  drawCentered(renderer, font, cx, y, fitted.c_str(), style);
+}
+
+void clockText(char* out, const size_t size) {
+  const auto& data = DeviceDashboardTheme::data();
+  if (!data.timeIsLive) {
+    snprintf(out, size, "--:--");
+    return;
+  }
+  int hour = data.now.hour;
+  if (SETTINGS.clockFormat == 1) hour = hour % 12 == 0 ? 12 : hour % 12;
+  snprintf(out, size, "%02d:%02d", hour, data.now.minute);
+}
+
+void weekdayText(char* out, const size_t size) {
+  listPart(kWeekdayNames, readingStatsDayOfWeekIndex(DeviceDashboardTheme::data().now.date), out, size);
+}
+
+void lunarText(char* out, const size_t size) {
+  const auto& date = DeviceDashboardTheme::data().now.date;
+  const auto day = lunar::fromSolar(date.day, date.month, date.year);
+  snprintf(out, size, "%u/%u âm", static_cast<unsigned>(day.day), static_cast<unsigned>(day.month));
+}
+
+bool localTime(ReadingStatsDateTime& out) {
+  if (!getCurrentLocalDailyReadingDateTime(out)) return false;
+#ifdef SIMULATOR
+  return getenv("LTQ_NO_CLOCK") == nullptr;
+#else
+  if (out.date.year < 2025) return false;
+  if (halClock.isAvailable()) return SETTINGS.clockDateHasBeenSynced != 0;
+  return trustedtime::wallNow() != 0;
+#endif
+}
+
+bool hasMonth() {
+  const auto& date = DeviceDashboardTheme::data().now.date;
+  return date.isValid() && date.year >= 2025;
+}
+
+void drawCover(GfxRenderer& renderer, const Rect& cover, const RecentBook& book) {
+  if (!book.coverBmpPath.empty()) {
+    const std::string path = UITheme::getCoverThumbPath(book.coverBmpPath, cover.width, cover.height, false);
+    HalFile file;
+    if (Storage.exists(path.c_str()) && Storage.openFileForRead("HOME", path, file)) {
+      Bitmap bitmap(file);
+      const bool readable = bitmap.parseHeaders() == BmpReaderError::Ok;
+      if (readable) renderer.drawBitmap(bitmap, cover.x, cover.y, cover.width, cover.height);
+      file.close();
+      if (readable) {
+        renderer.drawRect(cover.x, cover.y, cover.width, cover.height, true);
+        return;
+      }
+    }
+  }
+  drawLogoCover(renderer, cover, book.title.c_str(), true, book.author.c_str());
+}
+
+void drawMonth(const GfxRenderer& renderer, const Rect& box, const int maxRowHeight, const bool roomy) {
+  if (!hasMonth()) return;
+  const auto& data = DeviceDashboardTheme::data();
+  const auto& date = data.now.date;
+  int y = box.y;
+  char text[24];
+
+  const int x0 = box.x + 4;
+  const int cell = (box.width - 8) / 7;
+  for (int i = 0; i < 7; ++i) {
+    listPart(kWeekdays, i, text, sizeof(text));
+    drawCentered(renderer, SMALL_FONT_ID, x0 + cell * i + cell / 2, y, text);
+  }
+  y += renderer.getLineHeight(SMALL_FONT_ID) + 1;
+  renderer.drawLine(x0, y, x0 + cell * 7, y);
+  y += 3;
+
+  const ReadingStatsDate first{date.year, date.month, 1};
+  const int offset = readingStatsDayOfWeekIndex(first);
+  const int days = daysInMonth(date.year, date.month);
+  const int rows = (offset + days + 6) / 7;
+  const int slotHeight = (box.y + box.height - y) / rows;
+  const int lunarHeight = renderer.getLineHeight(DASH_LUNAR_FONT_ID);
+  const int bigHeight = renderer.getLineHeight(UI_10_FONT_ID);
+  const int dayFont = roomy && slotHeight >= bigHeight + lunarHeight - 4 ? UI_10_FONT_ID : SMALL_FONT_ID;
+  const int dayHeight = renderer.getLineHeight(dayFont);
+  const int rowHeight = std::min(maxRowHeight, std::max(dayHeight + 4, slotHeight));
+  const bool showLunar = rowHeight >= dayHeight + lunarHeight - 4;
+
+  // The full conversion costs dozens of sines, so it runs only where a lunar
+  // month can turn; the days between are counted.
+  auto lunarDay = lunar::fromSolar(1, date.month, date.year);
+  for (int day = 1; day <= days; ++day) {
+    if (day > 1) {
+      if (lunarDay.day < 29) {
+        ++lunarDay.day;
+      } else {
+        lunarDay = lunar::fromSolar(day, date.month, date.year);
+      }
+    }
+    const int slot = offset + day - 1;
+    const int cellX = x0 + slot % 7 * cell;
+    const int cellY = y + slot / 7 * rowHeight;
+    const bool today = data.timeIsLive && day == date.day;
+    // On a roomy row the box holds the two dates, not the whole cell.
+    const int boxHeight = std::min(rowHeight - 1, showLunar ? dayHeight + lunarHeight : dayHeight + 2);
+    if (today) {
+      const int width = roomy ? std::min(cell, boxHeight * 5 / 4) : cell;
+      renderer.fillRoundedRect(cellX + (cell - width) / 2, cellY, width,
+                               roomy || renderer.uiScale() > 1.0f ? boxHeight : rowHeight - 1, roomy ? 6 : 4,
+                               Color::Black);
+    }
+    snprintf(text, sizeof(text), "%d", day);
+    drawCentered(renderer, dayFont, cellX + cell / 2, cellY, text, EpdFontFamily::REGULAR, !today);
+    if (!showLunar) continue;
+    if (lunarDay.day == 1) {
+      snprintf(text, sizeof(text), "%u/%u", lunarDay.day, lunarDay.month);
+    } else {
+      snprintf(text, sizeof(text), "%u", lunarDay.day);
+    }
+    drawCentered(renderer, DASH_LUNAR_FONT_ID, cellX + cell / 2, cellY + dayHeight - 4, text, EpdFontFamily::REGULAR,
+                 !today);
+  }
+}
+}  // namespace dashparts
+
+namespace {
 void thousands(const uint32_t value, char* out, const size_t size) {
   if (value >= 1000000) {
     snprintf(out, size, "%lu.%03lu.%03lu", static_cast<unsigned long>(value / 1000000),
@@ -73,24 +204,7 @@ void drawBook(GfxRenderer& renderer, const DeviceDashboardTheme::Layout& layout,
               const std::function<bool()>& storeCoverBuffer) {
   const Rect& cover = layout.cover;
   if (!coverRendered) {
-    bool drawn = false;
-    if (!book.coverBmpPath.empty()) {
-      const std::string path = UITheme::getCoverThumbPath(book.coverBmpPath, cover.width, cover.height, false);
-      HalFile file;
-      if (Storage.exists(path.c_str()) && Storage.openFileForRead("HOME", path, file)) {
-        Bitmap bitmap(file);
-        if (bitmap.parseHeaders() == BmpReaderError::Ok) {
-          renderer.drawBitmap(bitmap, cover.x, cover.y, cover.width, cover.height);
-          drawn = true;
-        }
-        file.close();
-      }
-    }
-    if (drawn) {
-      renderer.drawRect(cover.x, cover.y, cover.width, cover.height, true);
-    } else {
-      drawLogoCover(renderer, cover);
-    }
+    drawCover(renderer, cover, book);
     coverBufferStored = storeCoverBuffer();
     coverRendered = coverBufferStored;
   }
@@ -154,17 +268,10 @@ void drawCalendar(const GfxRenderer& renderer, const Rect& box) {
   int y = box.y + 4;
 
   char text[96];
-  if (data.timeIsLive) {
-    int hour = data.now.hour;
-    if (SETTINGS.clockFormat == 1) hour = hour % 12 == 0 ? 12 : hour % 12;
-    snprintf(text, sizeof(text), "%02d:%02d", hour, data.now.minute);
-  } else {
-    snprintf(text, sizeof(text), "--:--");
-  }
+  clockText(text, sizeof(text));
   drawCentered(renderer, DASH_CLOCK_FONT_ID, cx, y, text, kBold);
   y += renderer.getLineHeight(DASH_CLOCK_FONT_ID);
 
-  const bool hasMonth = date.isValid() && date.year >= 2025;
   if (data.timeIsLive) {
     char weekday[24];
     listPart(kWeekdayNames, readingStatsDayOfWeekIndex(date), weekday, sizeof(weekday));
@@ -180,65 +287,16 @@ void drawCalendar(const GfxRenderer& renderer, const Rect& box) {
     drawFitted(renderer, SMALL_FONT_ID, cx, y, text, box.width);
     y += renderer.getLineHeight(SMALL_FONT_ID) + 4;
   } else {
-    drawFitted(renderer, UI_10_FONT_ID, cx, y, kSetClock, box.width, kBold);
+    drawFitted(renderer, UI_10_FONT_ID, cx, y, kSetClockText, box.width, kBold);
     y += renderer.getLineHeight(UI_10_FONT_ID);
-    if (hasMonth) {
+    if (hasMonth()) {
       snprintf(text, sizeof(text), "%u/%u", date.month, date.year);
       drawCentered(renderer, SMALL_FONT_ID, cx, y, text);
     }
     y += renderer.getLineHeight(SMALL_FONT_ID) + 4;
   }
-  if (!hasMonth) return;
-
-  const int x0 = box.x + 4;
-  const int cell = (box.width - 8) / 7;
-  for (int i = 0; i < 7; ++i) {
-    listPart(kWeekdays, i, text, sizeof(text));
-    drawCentered(renderer, SMALL_FONT_ID, x0 + cell * i + cell / 2, y, text);
-  }
-  y += renderer.getLineHeight(SMALL_FONT_ID) + 1;
-  renderer.drawLine(x0, y, x0 + cell * 7, y);
-  y += 3;
-
-  const ReadingStatsDate first{date.year, date.month, 1};
-  const int offset = readingStatsDayOfWeekIndex(first);
-  const int days = daysInMonth(date.year, date.month);
-  const int rows = (offset + days + 6) / 7;
-  const int dayHeight = renderer.getLineHeight(SMALL_FONT_ID);
-  const int lunarHeight = renderer.getLineHeight(DASH_LUNAR_FONT_ID);
   // The dense panel is tall: its rows may take the whole calendar.
-  const int rowHeight = std::min(renderer.uiScale() > 1.0f ? 60 : 44, std::max(dayHeight + 4, (box.y + box.height - y) / rows));
-  const bool showLunar = rowHeight >= dayHeight + lunarHeight - 4;
-
-  // The full conversion costs dozens of sines, so it runs only where a lunar
-  // month can turn; the days between are counted.
-  auto lunarDay = lunar::fromSolar(1, date.month, date.year);
-  for (int day = 1; day <= days; ++day) {
-    if (day > 1) {
-      if (lunarDay.day < 29) {
-        ++lunarDay.day;
-      } else {
-        lunarDay = lunar::fromSolar(day, date.month, date.year);
-      }
-    }
-    const int slot = offset + day - 1;
-    const int cellX = x0 + slot % 7 * cell;
-    const int cellY = y + slot / 7 * rowHeight;
-    const bool today = data.timeIsLive && day == date.day;
-    // On a roomy row the box holds the two dates, not the whole cell.
-    const int boxHeight = std::min(rowHeight - 1, showLunar ? dayHeight + lunarHeight : dayHeight + 2);
-    if (today) renderer.fillRoundedRect(cellX, cellY, cell, renderer.uiScale() > 1.0f ? boxHeight : rowHeight - 1, 4, Color::Black);
-    snprintf(text, sizeof(text), "%d", day);
-    drawCentered(renderer, SMALL_FONT_ID, cellX + cell / 2, cellY, text, EpdFontFamily::REGULAR, !today);
-    if (!showLunar) continue;
-    if (lunarDay.day == 1) {
-      snprintf(text, sizeof(text), "%u/%u", lunarDay.day, lunarDay.month);
-    } else {
-      snprintf(text, sizeof(text), "%u", lunarDay.day);
-    }
-    drawCentered(renderer, DASH_LUNAR_FONT_ID, cellX + cell / 2, cellY + dayHeight - 4, text, EpdFontFamily::REGULAR,
-                 !today);
-  }
+  drawMonth(renderer, Rect{box.x, y, box.width, box.y + box.height - y}, renderer.uiScale() > 1.0f ? 60 : 44, false);
 }
 
 void drawWeek(const GfxRenderer& renderer, const Rect& box) {

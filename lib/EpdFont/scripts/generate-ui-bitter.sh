@@ -46,3 +46,6 @@ digits bitter_ui_clock_24 24 800 --force-autohint --mono-cutoff 6
 digits bitter_ui_lunar_6 6 600 --force-autohint --mono-cutoff 6 --mono-primary
 digits bitter_ui_clock_36_2bit 36 800 --2bit
 digits bitter_ui_lunar_9_2bit 9 600 --2bit
+# The large clock of the calendar home and the day of the cover-wall lock screen.
+digits bitter_ui_clock_52 52 800 --force-autohint --mono-cutoff 6
+digits bitter_ui_clock_60_2bit 60 800 --2bit
