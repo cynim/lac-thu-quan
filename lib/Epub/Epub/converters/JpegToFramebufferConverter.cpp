@@ -7,8 +7,12 @@
 #include <Logging.h>
 #include <Memory.h>
 #include <MemoryBudget.h>
+#include <ProgressiveLuma.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <cstring>
+#include <memory>
 
 #include "DirectPixelWriter.h"
 #include "DitherUtils.h"
@@ -392,6 +396,47 @@ int jpegDrawCallback(JPEGDRAW* pDraw) {
   return 1;
 }
 
+// All scans of a progressive JPEG, from memory or the card; null where it does not fit.
+std::unique_ptr<ProgressiveLuma> loadProgressive(const std::string& path, const RenderConfig& config) {
+  auto full = makeUniqueNoThrow<ProgressiveLuma>();
+  if (!full) return nullptr;
+  if (config.sourceData) {
+    struct Memory {
+      const uint8_t* data;
+      size_t left;
+    } memory{config.sourceData, config.sourceSize};
+    const auto read = [](void* source, uint8_t* out, const int length) -> int {
+      auto& from = *static_cast<Memory*>(source);
+      const size_t count = std::min<size_t>(from.left, length);
+      memcpy(out, from.data, count);
+      from.data += count;
+      from.left -= count;
+      return static_cast<int>(count);
+    };
+    return full->load(read, &memory) ? std::move(full) : nullptr;
+  }
+  FsFile file;
+  if (!Storage.openFileForRead("JPG", path, file)) return nullptr;
+  const auto read = [](void* source, uint8_t* out, const int length) -> int {
+    return static_cast<int>(static_cast<FsFile*>(source)->read(out, length));
+  };
+  const bool ok = full->load(read, &file);
+  file.close();
+  return ok ? std::move(full) : nullptr;
+}
+
+bool progressiveBand(void* context, uint8_t* pixels, const int y, const int rows) {
+  auto* ctx = static_cast<JpegContext*>(context);
+  JPEGDRAW draw{};
+  draw.y = y;
+  draw.iWidth = draw.iWidthUsed = ctx->scaledSrcWidth;
+  draw.iHeight = rows;
+  draw.iBpp = 8;
+  draw.pPixels = reinterpret_cast<uint16_t*>(pixels);
+  draw.pUser = ctx;
+  return jpegDrawCallback(&draw) != 0;
+}
+
 }  // namespace
 
 bool JpegToFramebufferConverter::getDimensionsStatic(const std::string& imagePath, ImageDimensions& out) {
@@ -450,8 +495,11 @@ bool JpegToFramebufferConverter::decodeToFramebuffer(const std::string& imagePat
   }
 
   bool isProgressive = jpeg->getJPEGType() == JPEG_MODE_PROGRESSIVE;
+  std::unique_ptr<ProgressiveLuma> full;
   if (isProgressive) {
-    LOG_INF("JPG", "Progressive JPEG detected - decoding DC coefficients only (lower quality)");
+    full = loadProgressive(imagePath, config);
+    if (full && (full->width() != srcWidth || full->height() != srcHeight)) full.reset();
+    if (!full) LOG_INF("JPG", "Progressive JPEG: decoding DC coefficients only (lower quality)");
   }
 
   // Calculate overall target scale
@@ -484,7 +532,7 @@ bool JpegToFramebufferConverter::decodeToFramebuffer(const std::string& imagePat
   // priority chain in DecodeJPEG selecting a different scale.
   int jpegScaleOption;
   int jpegScaleDenom;
-  if (isProgressive) {
+  if (isProgressive && !full) {
     jpegScaleOption = JPEG_SCALE_EIGHTH;
     jpegScaleDenom = 8;
   } else {
@@ -530,7 +578,7 @@ bool JpegToFramebufferConverter::decodeToFramebuffer(const std::string& imagePat
 
   ctx.lastYieldMs = millis();
   const uint32_t decodeStarted = millis();
-  rc = jpeg->decode(0, 0, jpegScaleOption);
+  rc = full ? full->draw(jpegScaleDenom, progressiveBand, &ctx) : jpeg->decode(0, 0, jpegScaleOption);
   LOG_DBG("JPG", "Decoded %s: ok=%d time=%ums", imagePath.c_str(), rc == 1,
           static_cast<unsigned>(millis() - decodeStarted));
 

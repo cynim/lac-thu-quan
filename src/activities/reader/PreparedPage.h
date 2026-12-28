@@ -4,6 +4,15 @@
 #include <cstddef>
 #include <cstdint>
 
+// Drawing the next page ahead takes nine panel buffers of PSRAM and a panel that
+// shows text and its gray edges in one pass: the Metalio E-Ink 4 Plus and the
+// Xteink X4 Pro. The X3 and X4 have neither.
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS || FREEINK_DEVICE_X4PRO || defined(SIMULATOR_DEVICE_X4_PRO)
+#define CROSSINK_PREPARED_PAGES 1
+#else
+#define CROSSINK_PREPARED_PAGES 0
+#endif
+
 namespace ReaderUtils {
 
 // A page of the open book, drawn while the reader is on the page before it,

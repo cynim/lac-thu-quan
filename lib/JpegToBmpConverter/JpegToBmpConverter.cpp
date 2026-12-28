@@ -14,6 +14,7 @@
 #include <cstring>
 
 #include "BitmapHelpers.h"
+#include "ProgressiveLuma.h"
 
 // HalDisplay.h defines this for the firmware; the simulator and the host tests
 // bring their own HalDisplay.h, which knows no gray UI.
@@ -734,6 +735,17 @@ bool initializeOutput(BmpConvertCtx& ctx, Arena& scratchArena, Print& bmpOut, in
   return true;
 }
 
+// Rows of a fully decoded progressive picture, in place of bmpDrawCallback's blocks.
+bool progressiveBand(void* context, uint8_t* pixels, const int y, const int rows) {
+  auto& ctx = *static_cast<BmpConvertCtx*>(context);
+  for (int row = 0; row < rows; ++row) {
+    const uint8_t* source = pixels + row * ctx.srcWidth;
+    processSourceRow(&ctx, source, y + row);
+    if (ctx.second) processSourceRow(ctx.second, source, y + row);
+  }
+  return !ctx.error && (!ctx.second || !ctx.second->error);
+}
+
 bool finishOutput(BmpConvertCtx& ctx) {
   if (ctx.smoothUpscale && !ctx.error) finishSmoothUpscale(&ctx);
   if (ctx.error || ctx.currentOutY != ctx.outHeight) {
@@ -760,6 +772,23 @@ bool JpegToBmpConverter::jpegFileToBmpStreamInternal(FsFile& jpegFile, Print& bm
   // The 1/8-scale output is then passed through the custom scaler to reach the target dimensions.
   const bool progressive = isProgressiveJpeg(jpegFile);
 
+  constexpr int MAX_IMAGE_WIDTH = 2048;
+  constexpr int MAX_IMAGE_HEIGHT = 3072;
+
+  // Every scan of a progressive picture where memory allows; the coarse decode
+  // below remains for the rest. Off the stack: the tables take over 0.5 KB.
+  std::unique_ptr<ProgressiveLuma> full;
+  if (progressive) {
+    full = makeUniqueNoThrow<ProgressiveLuma>();
+    const auto read = [](void* file, uint8_t* out, const int length) -> int {
+      return static_cast<int>(static_cast<FsFile*>(file)->read(out, length));
+    };
+    if (full && (!full->load(read, &jpegFile) || full->width() > MAX_IMAGE_WIDTH || full->height() > MAX_IMAGE_HEIGHT)) {
+      full.reset();
+    }
+    jpegFile.seek(0);
+  }
+
   s_jpegFile = &jpegFile;
 
   const auto jpeg = makeUniqueNoThrow<JPEGDEC>();
@@ -779,17 +808,15 @@ bool JpegToBmpConverter::jpegFileToBmpStreamInternal(FsFile& jpegFile, Print& bm
   const int srcWidth = jpeg->getWidth();
   const int srcHeight = jpeg->getHeight();
 
-  constexpr int MAX_IMAGE_WIDTH = 2048;
-  constexpr int MAX_IMAGE_HEIGHT = 3072;
-
   if (srcWidth <= 0 || srcHeight <= 0 || srcWidth > MAX_IMAGE_WIDTH || srcHeight > MAX_IMAGE_HEIGHT) {
     LOG_DBG("JPG", "Image too large or invalid (%dx%d), max supported: %dx%d", srcWidth, srcHeight, MAX_IMAGE_WIDTH,
             MAX_IMAGE_HEIGHT);
     return false;
   }
 
-  const int effectiveSrcW = progressive ? (srcWidth + 7) / 8 : srcWidth;
-  const int effectiveSrcH = progressive ? (srcHeight + 7) / 8 : srcHeight;
+  const bool coarse = progressive && !full;
+  const int effectiveSrcW = coarse ? (srcWidth + 7) / 8 : srcWidth;
+  const int effectiveSrcH = coarse ? (srcHeight + 7) / 8 : srcHeight;
   const int decodeFlags = progressive ? JPEG_SCALE_EIGHTH : 0;
 
   Arena scratch;
@@ -814,6 +841,14 @@ bool JpegToBmpConverter::jpegFileToBmpStreamInternal(FsFile& jpegFile, Print& bm
                           effectiveSrcH, progressive, true, true, false, toneProfile, false, monoDither))
       return false;
     ctx.second = &other->ctx;
+  }
+
+  if (full) {
+    if (!full->draw(1, progressiveBand, &ctx)) {
+      LOG_ERR("JPG", "Progressive JPEG output failed (%dx%d)", srcWidth, srcHeight);
+      return false;
+    }
+    return finishOutput(ctx) && (!other || finishOutput(other->ctx));
   }
 
   jpeg->setPixelType(EIGHT_BIT_GRAYSCALE);

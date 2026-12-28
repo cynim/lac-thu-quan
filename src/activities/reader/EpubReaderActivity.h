@@ -241,7 +241,7 @@ class EpubReaderActivity final : public Activity {
   int idlePrewarmSpine = -1;
   int idlePrewarmPage = -1;
   int idlePrewarmFontId = 0;
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+#if CROSSINK_PREPARED_PAGES
   // The next page, drawn while this one is read, and the buffers of this page
   // and the one before it, kept from when they were drawn (see PreparedPages).
   // Any render discards them all, except the one a turn inside the chapter
