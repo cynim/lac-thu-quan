@@ -3320,7 +3320,10 @@ bool EpubReaderActivity::idlePrepareNextPage() {
   // page element; the turn it asks for then draws its page itself.
   const auto inputPending = [](void* context) {
     const auto* reader = static_cast<EpubReaderActivity*>(context);
-    return gpio.rawInputActive() || reader->mappedInput.hasPendingActivity();
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+    if (gpio.rawInputActive()) return true;  // its keys and touch raise no edge of their own
+#endif
+    return reader->mappedInput.hasPendingActivity();
   };
   // The second half of the preparation: the panel driver works out its own
   // frame from the three buffers (the page in the panel's format, compared
