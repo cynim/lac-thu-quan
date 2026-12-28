@@ -169,6 +169,9 @@ void drawCalendar(const GfxRenderer& renderer, const Rect& box) {
     char weekday[24];
     listPart(kWeekdayNames, readingStatsDayOfWeekIndex(date), weekday, sizeof(weekday));
     snprintf(text, sizeof(text), "%s, %u/%u/%u", weekday, date.day, date.month, date.year);
+    if (renderer.getTextWidth(UI_10_FONT_ID, text, kBold) > box.width) {
+      snprintf(text, sizeof(text), "%s, %u/%u/%02u", weekday, date.day, date.month, date.year % 100);
+    }
     drawFitted(renderer, UI_10_FONT_ID, cx, y, text, box.width, kBold);
     y += renderer.getLineHeight(UI_10_FONT_ID);
     const auto lunarDay = lunar::fromSolar(date.day, date.month, date.year);
@@ -347,10 +350,18 @@ void drawGauge(const GfxRenderer& renderer, const int cx, const int cy, const in
   drawLucideIcon(renderer, icon, cx - kIcon / 2, cy - kIcon / 2);
 }
 
+// Between a figure and its label. The 4 Plus shows the accents over the label
+// in full, so they need room under the g and y of the figure.
+#if CROSSPOINT_HIRES_UI_ICONS
+constexpr int kFigureGap = 1;
+#else
+constexpr int kFigureGap = -2;
+#endif
+
 void drawFigure(const GfxRenderer& renderer, const Rect& box, const freeink::Icon& icon, const char* value,
                 const char* label) {
   const int valueHeight = renderer.getLineHeight(UI_10_FONT_ID);
-  const int height = valueHeight + renderer.getLineHeight(SMALL_FONT_ID) - 2;
+  const int height = valueHeight + renderer.getLineHeight(SMALL_FONT_ID) + kFigureGap;
   const int y = box.y + (box.height - height) / 2;
   drawLucideIcon(renderer, icon, box.x, box.y + (box.height - kIcon) / 2);
   const int textX = box.x + kIcon + 8;
@@ -358,13 +369,14 @@ void drawFigure(const GfxRenderer& renderer, const Rect& box, const freeink::Ico
   const auto fittedValue = renderer.truncatedText(UI_10_FONT_ID, value, width, kBold);
   renderer.drawText(UI_10_FONT_ID, textX, y, fittedValue.c_str(), true, kBold);
   const auto fittedLabel = renderer.truncatedText(SMALL_FONT_ID, label, width);
-  renderer.drawText(SMALL_FONT_ID, textX, y + valueHeight - 2, fittedLabel.c_str());
+  renderer.drawText(SMALL_FONT_ID, textX, y + valueHeight + kFigureGap, fittedLabel.c_str());
 }
 
 void drawLower(const GfxRenderer& renderer, const Rect& box) {
   const auto& data = DeviceDashboardTheme::data();
   char text[48];
-  const int figureRow = std::max(kIcon + 4, renderer.getLineHeight(UI_10_FONT_ID) + renderer.getLineHeight(SMALL_FONT_ID));
+  const int figureRow = std::max(kIcon + 4, renderer.getLineHeight(UI_10_FONT_ID) + renderer.getLineHeight(SMALL_FONT_ID) +
+                                                 std::max(0, kFigureGap));
   const int topHeight = box.height - 2 * figureRow - 16;
   const int half = box.width / 2;
 

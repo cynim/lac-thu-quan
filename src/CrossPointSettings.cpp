@@ -533,7 +533,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   bars["legacyXtcTopUsesBottom"] = legacyXtcTopUsesBottom != 0;
 
   // Library-local choices stay out of the settings catalog and Web Settings.
-  doc["ltqDefaults"] = 3;
+  doc["ltqDefaults"] = 4;
   doc["librarySortMethod"] = librarySortMethod;
   doc["librarySortDescending"] = librarySortDescending;
   doc["libraryListExpanded"] = libraryListExpanded;
@@ -1096,6 +1096,18 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc, bool importingCrossPoint
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
     pageTurnAnimation = 0;
     if (refreshFrequency == REFRESH_15) refreshFrequency = REFRESH_10;
+#endif
+    needsResave = true;
+  }
+  // Fourth round, 4 Plus: a larger, darker page with indented paragraphs and a
+  // light dotted rule under each line, unless those were changed.
+  if ((doc["ltqDefaults"] | 0) < 4) {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+    if (readerFontPointSize == 21) readerFontPointSize = 24;
+    if (lineHeightPercent == 110) lineHeightPercent = 120;
+    if (textDarkness == 0) textDarkness = 1;
+    if (extraParagraphSpacing == 0) forceParagraphIndents = 1;
+    if (ruledLines == 0) ruledLines = 1;
 #endif
     needsResave = true;
   }

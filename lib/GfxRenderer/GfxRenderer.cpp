@@ -561,6 +561,11 @@ bool GfxRenderer::setFilenameFallback(const int primaryFontId, const int composi
   return true;
 }
 
+void GfxRenderer::replacePrimaryFont(const int fontId, const EpdFont* regular, const EpdFont* bold) {
+  const auto it = fontMap.find(fontId);
+  if (it != fontMap.end() && regular) it->second = it->second.withPrimaryFonts(regular, bold);
+}
+
 void GfxRenderer::clearFilenameFallbacks() {
   for (const auto& entry : filenameFontMap_) {
     const auto primary = fontMap.find(entry.first);

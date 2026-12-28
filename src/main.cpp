@@ -108,6 +108,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include "GlobalActions.h"
 #include "HapticFeedback.h"
 #include "HyphenationPackStore.h"
+#include "InterfaceFont.h"
 #include "KOReaderCredentialStore.h"
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
@@ -1619,6 +1620,7 @@ void setupDisplayAndFonts(const bool seamless, const bool loadReaderResources, b
   renderer.insertFont(DASH_CLOCK_FONT_ID, dashClockFontFamily);
   renderer.insertFont(DASH_LUNAR_FONT_ID, dashLunarFontFamily);
   if (builtInUiOnly) return;  // Recovery must not open SD fonts, caches or other private data.
+  loadCardInterfaceFont(renderer, kNativeUiFaces);
 
   // Initialize font decompressor for compressed reader fonts
   if (!fontDecompressor.init()) {

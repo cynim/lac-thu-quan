@@ -420,6 +420,8 @@ class GfxRenderer {
   int filenameFontId(int primaryFontId) const;
   bool setFilenameFallback(int primaryFontId, int compositeFontId, const EpdFont* regular, const EpdFont* bold);
   void clearFilenameFallbacks();
+  // Puts other faces in front of a registered family (EpdFontFamily::withPrimaryFonts).
+  void replacePrimaryFont(int fontId, const EpdFont* regular, const EpdFont* bold);
 #if CROSSINK_SCALABLE_FONTS
   void setFilenameFallbackPreparation(void (*prepare)(GfxRenderer&, int, const char*, uint32_t, EpdFontFamily::Style)) {
     filenameFontOwner_ = this;

@@ -45,6 +45,15 @@ class EpdFontFamily {
     family.fallbackBold = boldFont;
     return family;
   }
+  // Other upright faces in front; the ones here stay for the characters they lack.
+  EpdFontFamily withPrimaryFonts(const EpdFont* regularFont, const EpdFont* boldFont) const {
+    auto family = *this;
+    family.fallbackRegular = regular;
+    family.fallbackBold = bold;
+    family.regular = regularFont;
+    family.bold = boldFont;
+    return family;
+  }
   // Optional ink bounds use font coordinates, increasing upward from the baseline.
   void getTextDimensions(const char* string, int* w, int* h, Style style = REGULAR, int* inkMinY = nullptr,
                          int* inkMaxY = nullptr) const;
