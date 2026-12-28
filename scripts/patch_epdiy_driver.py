@@ -59,6 +59,8 @@ const EpdWaveform* swiftText(const EpdWaveform* base) {
   direct(15, 3, 2, 17);
   direct(15, 5, 2, 17);
   direct(0, 0, 1, 1);
+  // Undriven white darkens a little each frame, so it keeps its two top-ups, first.
+  direct(15, 15, 2, 2);
   phases = *from;
   phases.luts = table;
   mode.temp_ranges = 1;
