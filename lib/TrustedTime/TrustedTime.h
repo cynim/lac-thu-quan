@@ -51,6 +51,10 @@ void startSync();
 // right now (e.g. progress-sync timestamps). Returns true when synced.
 bool syncNow(uint32_t timeoutMs);
 
+// Takes a UTC time read from another network source (an HTTP Date header) when
+// NTP does not answer. False when the value cannot be a real date.
+bool setFromNetwork(int64_t epoch);
+
 // Epoch seconds when the clock is trustworthy (a plausible present-day
 // value, restored or synced), else 0. Never earlier than a time already seen
 // this boot or restored from the floor, so a backward clock step cannot undo

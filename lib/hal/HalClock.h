@@ -74,11 +74,14 @@ class HalClock {
   // Debouncing (skip if already synced once) is enforced by the caller, not here,
   // so the HAL stays free of any app-layer settings dependency.
   bool syncFromNTP();
+  // The last syncFromNTP() got the time but the clock chip did not take it.
+  bool rtcWriteFailed() const { return _rtcWriteFailed; }
 
   // Sync the ESP32 system clock without requiring an external RTC.
   bool syncSystemTimeFromNTP();
 
  private:
+  bool _rtcWriteFailed = false;
   bool getDate(uint16_t& year, uint8_t& month, uint8_t& day, uint8_t& hour, uint8_t& minute) const;
   bool writeDateTimeToRTC(uint16_t year, uint8_t month, uint8_t day, uint8_t weekday, uint8_t hour, uint8_t minute,
                           uint8_t second);

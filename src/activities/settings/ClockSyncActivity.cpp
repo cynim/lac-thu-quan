@@ -163,7 +163,12 @@ void ClockSyncActivity::render(RenderLock&&) {
       break;
     case FAILED:
       renderer.drawCenteredText(UI_12_FONT_ID, midY - 20, tr(STR_SYNC_FAILED_MSG), true, EpdFontFamily::BOLD);
-      renderer.drawCenteredText(UI_10_FONT_ID, midY + 10, tr(STR_CHECK_SERIAL_OUTPUT));
+#ifdef SIMULATOR
+      renderer.drawCenteredText(UI_10_FONT_ID, midY + 10, tr(STR_CLOCK_SYNC_NO_ANSWER));
+#else
+      renderer.drawCenteredText(UI_10_FONT_ID, midY + 10,
+                                halClock.rtcWriteFailed() ? tr(STR_CLOCK_SYNC_NOT_SAVED) : tr(STR_CLOCK_SYNC_NO_ANSWER));
+#endif
       break;
   }
 

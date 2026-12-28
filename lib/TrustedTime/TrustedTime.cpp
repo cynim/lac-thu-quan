@@ -261,6 +261,17 @@ bool syncNow(const uint32_t timeoutMs) {
 #endif
 }
 
+bool setFromNetwork(const int64_t epoch) {
+  if (!plausibleEpoch(epoch)) return false;
+#ifndef SIMULATOR
+  timeval tv = {static_cast<time_t>(epoch), 0};
+  if (settimeofday(&tv, nullptr) != 0) return false;
+#endif
+  markWallClock(true);
+  note();
+  return true;
+}
+
 int64_t trustedNow() {
   const int64_t now = static_cast<int64_t>(time(nullptr));
   // Never earlier than a time already seen; 0 while neither is trustworthy.

@@ -4,9 +4,12 @@
 #include <Logging.h>
 #include <TrustedTime.h>
 #include <WiFi.h>
+#include <strings.h>
 #include <time.h>
 
 #include <cassert>
+#include <cstdio>
+#include <cstring>
 
 HalClock halClock;  // Singleton instance
 
@@ -55,6 +58,41 @@ void adjustDateByDays(uint16_t& year, uint8_t& month, uint8_t& day, const int da
       day = daysInMonth(year, month);
     }
   }
+}
+// The Date header of a plain HTTP answer. Some networks drop NTP (UDP 123) or
+// answer it late; one that serves web pages always gets here.
+bool readHttpTime(const char* host, int64_t& epoch) {
+  WiFiClient client;
+  client.setTimeout(3000);
+  if (!client.connect(host, 80, 3000)) return false;
+  client.printf("HEAD / HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", host);
+  const unsigned long started = millis();
+  char line[96];
+  bool found = false;
+  while (!found && millis() - started < 4000) {
+    const size_t length = client.readBytesUntil('\n', line, sizeof(line) - 1);
+    if (length <= 1) break;  // the blank line after the headers, or no answer
+    line[length] = '\0';
+    if (strncasecmp(line, "Date:", 5) != 0) continue;
+    // Date: Mon, 28 Dec 2026 11:20:05 GMT
+    static constexpr char kMonths[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
+    char month[4] = {};
+    unsigned day = 0, year = 0, hour = 0, minute = 0, second = 0;
+    if (sscanf(line + 5, " %*3s, %2u %3s %4u %2u:%2u:%2u", &day, month, &year, &hour, &minute, &second) != 6) break;
+    const char* at = strstr(kMonths, month);
+    if (strlen(month) != 3 || !at || (at - kMonths) % 3 != 0) break;
+    const unsigned monthNumber = static_cast<unsigned>(at - kMonths) / 3 + 1;
+    if (!isValidDate(year, monthNumber, day) || hour > 23 || minute > 59 || second > 59) break;
+    const int y = static_cast<int>(year) - (monthNumber <= 2);
+    const unsigned yearOfEra = static_cast<unsigned>(y % 400);
+    const unsigned dayOfYear = (153 * (monthNumber + (monthNumber > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+    const int64_t days =
+        (y / 400) * 146097LL + yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear - 719468;
+    epoch = days * 86400 + hour * 3600 + minute * 60 + second;
+    found = true;
+  }
+  client.stop();
+  return found;
 }
 }  // namespace
 
@@ -216,6 +254,7 @@ bool HalClock::writeDateTimeToRTC(uint16_t year, uint8_t month, uint8_t day, uin
 }
 
 bool HalClock::syncFromNTP() {
+  _rtcWriteFailed = false;
   if (!_available) return false;
 
   if (!syncSystemTimeFromNTP()) return false;
@@ -230,14 +269,17 @@ bool HalClock::syncFromNTP() {
   const uint8_t weekday = static_cast<uint8_t>(timeinfo.tm_wday + 1);
   bool written = writeDateTimeToRTC(year, month, day, weekday, timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  // One retry: on the Metalio Plus the shared I2C bus has NACKed this write
+  // Retries: on the Metalio Plus the shared I2C bus has NACKed this write
   // while WiFi was busy.
-  if (!written) {
-    delay(10);
+  for (int attempt = 0; !written && attempt < 5; ++attempt) {
+    delay(40);
+    now = time(nullptr);
+    gmtime_r(&now, &timeinfo);
     written = writeDateTimeToRTC(year, month, day, weekday, timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
   }
 #endif
   if (!written) {
+    _rtcWriteFailed = true;
     return false;
   }
 
@@ -253,7 +295,16 @@ bool HalClock::syncSystemTimeFromNTP() {
   }
 
   LOG_INF("CLK", "Starting NTP sync...");
-  return trustedtime::syncNow(5000);
+  if (trustedtime::syncNow(5000)) return true;
+  for (const char* host : {"www.google.com", "www.cloudflare.com"}) {
+    int64_t epoch = 0;
+    if (readHttpTime(host, epoch) && trustedtime::setFromNetwork(epoch)) {
+      LOG_INF("CLK", "NTP did not answer; time taken from %s", host);
+      return true;
+    }
+  }
+  LOG_ERR("CLK", "No time from NTP or HTTP");
+  return false;
 }
 
 bool HalClock::getReadingDateTime(uint16_t& year, uint8_t& month, uint8_t& day, uint8_t& hour, uint8_t& minute,
