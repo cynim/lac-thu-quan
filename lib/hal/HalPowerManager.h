@@ -52,7 +52,11 @@ class HalPowerManager {
 #else
   static constexpr int LOW_POWER_FREQ = 10;  // MHz
 #endif
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  static constexpr unsigned long IDLE_POWER_SAVING_MS = 3000;  // ms, as on CrossPoint
+#else
   static constexpr unsigned long IDLE_POWER_SAVING_MS = 1000;  // ms
+#endif
   static constexpr unsigned long BATTERY_POLL_MS = 30000;      // ms
 
   void begin();

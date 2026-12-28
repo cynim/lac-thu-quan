@@ -739,13 +739,13 @@ bool MappedInputManager::wasRegistryTargetTouchedDown(const uint8_t kind, int& i
 bool MappedInputManager::wasItemTapped(int& id) const { return wasRegistryTargetTapped(TouchRegistry::Kind::Item, id); }
 
 bool MappedInputManager::wasItemTouchedDown(int& id) const {
-  return wasRegistryTargetTouchedDown(TouchRegistry::Kind::Item, id);
+  return SHOWS_TOUCH_DOWN && wasRegistryTargetTouchedDown(TouchRegistry::Kind::Item, id);
 }
 
 bool MappedInputManager::wasTabTapped(int& id) const { return wasRegistryTargetTapped(TouchRegistry::Kind::Tab, id); }
 
 bool MappedInputManager::wasTabTouchedDown(int& id) const {
-  return wasRegistryTargetTouchedDown(TouchRegistry::Kind::Tab, id);
+  return SHOWS_TOUCH_DOWN && wasRegistryTargetTouchedDown(TouchRegistry::Kind::Tab, id);
 }
 
 bool MappedInputManager::wasCoverTapped(int& id) const {
@@ -843,7 +843,7 @@ MappedInputManager::RowTouch MappedInputManager::rowTouch(int& row, const int to
   };
   int x = 0;
   int y = 0;
-  if (wasScreenTouchDown(x, y) && hit(x, y)) return RowTouch::Down;
+  if (SHOWS_TOUCH_DOWN && wasScreenTouchDown(x, y) && hit(x, y)) return RowTouch::Down;
   if (wasScreenTapped(x, y) && hit(x, y)) return RowTouch::Tap;
   return RowTouch::None;
 }
@@ -862,7 +862,7 @@ MappedInputManager::RowTouch MappedInputManager::colTouch(int& col, const int le
   };
   int x = 0;
   int y = 0;
-  if (wasScreenTouchDown(x, y) && hit(x, y)) return RowTouch::Down;
+  if (SHOWS_TOUCH_DOWN && wasScreenTouchDown(x, y) && hit(x, y)) return RowTouch::Down;
   if (wasScreenTapped(x, y) && hit(x, y)) return RowTouch::Tap;
   return RowTouch::None;
 }

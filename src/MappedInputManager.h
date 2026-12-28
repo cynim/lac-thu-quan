@@ -1,5 +1,6 @@
 #pragma once
 
+#include <HalDisplay.h>
 #include <HalGPIO.h>
 
 #include <array>
@@ -126,6 +127,14 @@ class MappedInputManager {
   // Ownership changed: queued touches must not activate the incoming screen.
   // Only boards with buffered touch (Metalio) have anything to discard.
   void discardBufferedTouch() const;
+  // A gray interface frame takes about half a second, and a highlight drawn as
+  // the finger lands delays what the tap opens by that much. There a touch
+  // draws only its result, as on CrossPoint. Sliders bind to the held contact.
+#if CROSSPOINT_GRAY_UI
+  static constexpr bool SHOWS_TOUCH_DOWN = false;
+#else
+  static constexpr bool SHOWS_TOUCH_DOWN = true;
+#endif
   enum class RowTouch : uint8_t { None, Down, Tap };
   struct TwoFingerTouchStatus {
     uint8_t reportedCount = 0;

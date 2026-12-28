@@ -1314,16 +1314,6 @@ void ActivityManager::goToFullScreenMessage(StrId title, StrId message) {
 }
 
 void ActivityManager::goHome(HomeMenuItem initialMenuItem, HalDisplay::RefreshMode initialRefreshMode) {
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  // Home opens with a clean frame (every pixel), as the vendor firmware draws a
-  // screen change from greys. A changed-pixels-only update keeps traces of the
-  // screen before: a book page's anti-aliased greys and the fast page turns
-  // before them, or the grey covers and fills of the Library and other
-  // screens. Until the full grey UI this was done only when leaving a book.
-  if (BoardConfig::isMetalioEInk4Plus() && initialRefreshMode == HalDisplay::FAST_REFRESH) {
-    initialRefreshMode = HalDisplay::HALF_REFRESH;
-  }
-#endif
   std::string initialBookPath;
   if (returningHomeThroughSettings) {
     initialBookPath = std::move(preferredHomeBookPath);

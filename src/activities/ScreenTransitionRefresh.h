@@ -15,7 +15,14 @@ class ScreenTransitionRefresh {
     const bool screenChanged = !hasRendered_ || screenState != lastScreenState_;
     lastScreenState_ = screenState;
     hasRendered_ = true;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+    // Its calibrated fast pass clears the ink of the screen before; the clean
+    // one takes about twice as long.
+    (void)screenChanged;
+    return HalDisplay::FAST_REFRESH;
+#else
     return screenChanged && !gpio.deviceIsX3() ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH;
+#endif
   }
 
  private:

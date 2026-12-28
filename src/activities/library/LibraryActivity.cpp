@@ -93,7 +93,7 @@ bool gridThumbWantsGrayCopy(const std::string&) { return false; }
 
 // The Metalio E-Ink 4 Plus draws the Library's covers in grays and has two
 // pairs of keys that both arrive as Up and Down. Its cover grid keeps the drawn
-// covers between frames, cleans the panel when the page of covers changes, and
+// covers between frames, and
 // moves by a row with the volume keys and by a cover with the bezel's keys.
 bool plusCoverGrid() {
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
@@ -185,7 +185,6 @@ void LibraryActivity::onEnter() {
       loadGridProgress();
     }
     ignoreConfirmRelease = mappedInput.isPressed(MappedInputManager::Button::Confirm);
-    cleanRefreshPending = plusCoverGrid();
     requestUpdate();
   }
 }
@@ -1023,10 +1022,8 @@ void LibraryActivity::handleInput(const LibraryInputBuffer::Event& input) {
     if (gridEnabled()) {
       const int lastPage = rowCount() > 0 ? ((rowCount() - 1) / GRID_PAGE_SIZE) * GRID_PAGE_SIZE : 0;
       const bool nextPage = swipe == MappedInputManager::SwipeDir::Up || swipe == MappedInputManager::SwipeDir::Left;
-      const int pageBefore = gridPageStart;
       gridPageStart = std::clamp(gridPageStart + (nextPage ? GRID_PAGE_SIZE : -GRID_PAGE_SIZE), 0, lastPage);
       if (rowCount() > 0) selection = CONTROL_COUNT + gridPageStart;
-      if (gridPageStart != pageBefore) cleanRefreshPending = plusCoverGrid();
       loadedGridPageStart = -1;
       nextGridCoverRow = -1;
       gridProgressRow = -1;
@@ -1070,7 +1067,6 @@ void LibraryActivity::handleInput(const LibraryInputBuffer::Event& input) {
         if (nextPage != gridPageStart) {
           loadedGridPageStart = -1;
           nextGridCoverRow = -1;
-          cleanRefreshPending = plusCoverGrid();
         }
         gridPageStart = nextPage;
       }
@@ -1714,11 +1710,7 @@ void LibraryActivity::render(RenderLock&&) {
   if (pendingCacheDeletedFeedback) {
     GUI.drawPopup(renderer, tr(STR_BOOK_CACHE_DELETED));
   } else {
-    // A changed-pixels update leaves traces of the screen before, and of the
-    // covers of the page before, under the new one.
-    const bool clean = cleanRefreshPending;
-    cleanRefreshPending = false;
-    renderer.displayBuffer(clean ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
   }
   recentBadgeIdleSince = millis();
 }

@@ -2008,7 +2008,8 @@ void HomeActivity::loop() {
       return;
     }
     int touchedBookIndex = -1;
-    if (mappedInput.wasCoverTouchedDown(touchedBookIndex) && touchedBookIndex >= 0 && !recentBooks.empty()) {
+    if (MappedInputManager::SHOWS_TOUCH_DOWN && mappedInput.wasCoverTouchedDown(touchedBookIndex) &&
+        touchedBookIndex >= 0 && !recentBooks.empty()) {
       if (minimalHomeNavIndex != 3) {
         minimalHomeNavIndex = 3;
         requestUpdate();
@@ -2200,7 +2201,8 @@ void HomeActivity::loop() {
 
       int bookIndex = -1;
       if (bookCount > 0 &&
-          (activate ? mappedInput.wasCoverTapped(bookIndex) : mappedInput.wasCoverTouchedDown(bookIndex))) {
+          (activate ? mappedInput.wasCoverTapped(bookIndex)
+                    : MappedInputManager::SHOWS_TOUCH_DOWN && mappedInput.wasCoverTouchedDown(bookIndex))) {
         bookIndex = std::clamp(bookIndex, 0, bookCount - 1);
         const int previousSelectorIndex = selectorIndex;
         const bool wasSelectedAtTouchStart = !activate && inCarouselRow && previousSelectorIndex == bookIndex;
@@ -2332,7 +2334,8 @@ void HomeActivity::loop() {
                                                         metrics.homeContinueReadingInMenu && !recentBooks.empty());
     auto handleTouch = [&](const bool activate) {
       int touchedBookIndex = -1;
-      if (activate ? mappedInput.wasCoverTapped(touchedBookIndex) : mappedInput.wasCoverTouchedDown(touchedBookIndex)) {
+      if (activate ? mappedInput.wasCoverTapped(touchedBookIndex)
+                   : MappedInputManager::SHOWS_TOUCH_DOWN && mappedInput.wasCoverTouchedDown(touchedBookIndex)) {
         if (touchedBookIndex < 0 || touchedBookIndex >= visibleBookCount) return false;
         const int previousSelectorIndex = selectorIndex;
         selectorIndex = metrics.homeContinueReadingInMenu ? 0 : touchedBookIndex;

@@ -84,9 +84,6 @@ class LibraryActivity final : public Activity {
   HomeCoverCache gridCoverCache;
   std::array<uint32_t, HomeCoverCache::MAX_COVERS> gridCoverKeys{};
   bool gridCoverCacheStarted = false;
-  // Metalio E-Ink 4 Plus: draw the next frame clean (every pixel), not as a
-  // changed-pixels update. Set on entry and when the grid shows another page.
-  bool cleanRefreshPending = false;
   bool uiReady = false;
   bool initialScanPending = false;
   bool confirmLongPressCaptured = false;

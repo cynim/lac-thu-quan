@@ -37,7 +37,6 @@ EDITS = [
     (
         "  } else if (kGray16SmallChangeDu && kSmallChangeDivisor != 0 && fast && changed > 0 &&\n",
         "  } else if (kGray16SmallChangeDu && !g_coverChange && kSmallChangeDivisor != 0 && fast && changed > 0 &&\n"
-        "             changed <= total / 8 &&\n",
     ),
     (
         "                   (how == Draw::Du && !kGray16SmallChangeDu);\n",
