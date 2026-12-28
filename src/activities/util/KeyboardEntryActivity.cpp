@@ -173,6 +173,10 @@ void KeyboardEntryActivity::onExit() { Activity::onExit(); }
 
 #if CROSSINK_APP_CAP_TOUCH
 void KeyboardEntryActivity::showTouchFeedback(const int16_t value) {
+  // Every frame of the X4 Pro runs the panel's own waveform, about half a
+  // second. Lighting the key on touch-down made the letter wait for that frame
+  // and cost one more to put the light out; the letter itself is the answer.
+  if (BoardConfig::isX4Pro()) return;
   // Keep zero reserved for no feedback, including after sequence wraparound.
   feedbackSequence = feedbackSequence == UINT16_MAX ? 1 : feedbackSequence + 1;
   pendingFeedback.store((static_cast<uint32_t>(feedbackSequence) << 16) | static_cast<uint16_t>(value));
