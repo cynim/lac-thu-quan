@@ -33,6 +33,17 @@
 #define CROSSPOINT_GRAY_UI_FULL_TONE 0
 #endif
 
+// Between the two: covers keep their grays while text, icons and fills are
+// drawn as in mode 0. Only the cover's own pixels then take the slow way to a
+// smooth gray, so a screen without one changes as fast as in mode 0.
+#ifndef CROSSPOINT_GRAY_UI_COVERS
+#define CROSSPOINT_GRAY_UI_COVERS CROSSPOINT_GRAY_UI_FULL_TONE
+#endif
+#if !CROSSPOINT_GRAY_UI
+#undef CROSSPOINT_GRAY_UI_COVERS
+#define CROSSPOINT_GRAY_UI_COVERS 0
+#endif
+
 // Hi-res UI icons: a board with a UI scale draws an icon from artwork made at
 // twice its drawn size instead of enlarging the 1x icon. Compiled only for
 // the board that ships that artwork (src/components/icons/hiResIcons.h).

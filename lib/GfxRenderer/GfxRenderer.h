@@ -24,6 +24,7 @@ class SdCardFont;
 #include <cassert>
 #include <cstring>
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -252,6 +253,8 @@ class GfxRenderer {
   // GRAY_FOLLOWS_FB means the pixel is whatever the framebuffer says; any
   // other value is its ink, 0 = white .. 15 = black.
   static constexpr uint8_t GRAY_FOLLOWS_FB = 0xFF;
+  // Set with a cover's own levels, which are shown as they are and not as edges.
+  static constexpr uint8_t GRAY_COVER = 0x40;
   // Flat levels for the two dither colors: their ink shares, 1 in 4 and 1 in 2.
   static constexpr uint8_t GRAY_LIGHT_INK = 4;
   static constexpr uint8_t GRAY_DARK_INK = 8;
@@ -588,6 +591,11 @@ class GfxRenderer {
   // stay even at the board's UI scale.
   void drawMask(const uint8_t* bits, int srcWidth, int srcHeight, bool inkIsZero, int x, int y, int width, int height,
                 bool black = true) const;
+  // Draw a shape given by its ink share: coverage(column, row) is 0..256 for
+  // each pixel of a rectangle in PANEL pixels (see physicalRect), so curves
+  // get smooth edges at the panel's own resolution whatever the UI scale.
+  void drawShape(int x, int y, int width, int height, const std::function<int(int, int)>& coverage,
+                 bool black = true) const;
 #endif
   // Board UI scale (BoardProfile::uiScale). While active, every public draw
   // and measure call takes and returns logical coordinates, multiplied by the

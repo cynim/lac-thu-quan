@@ -378,7 +378,7 @@ int defaultCoverWidth(const int coverHeight) {
   return static_cast<int>((static_cast<int64_t>(coverHeight) * 2 + 1) / 3);
 }
 
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
 // A book's thumbnail from before it carried a gray copy: made again once, and
 // kept if that fails.
 bool thumbWantsGrayCopy(const RecentBook& book, const std::string& thumbPath) {

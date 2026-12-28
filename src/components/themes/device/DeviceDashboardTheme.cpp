@@ -203,7 +203,8 @@ void drawCalendar(const GfxRenderer& renderer, const Rect& box) {
   const int rows = (offset + days + 6) / 7;
   const int dayHeight = renderer.getLineHeight(SMALL_FONT_ID);
   const int lunarHeight = renderer.getLineHeight(DASH_LUNAR_FONT_ID);
-  const int rowHeight = std::min(44, std::max(dayHeight + 4, (box.y + box.height - y) / rows));
+  // The dense panel is tall: its rows may take the whole calendar.
+  const int rowHeight = std::min(renderer.uiScale() > 1.0f ? 60 : 44, std::max(dayHeight + 4, (box.y + box.height - y) / rows));
   const bool showLunar = rowHeight >= dayHeight + lunarHeight - 4;
 
   // The full conversion costs dozens of sines, so it runs only where a lunar
@@ -221,7 +222,9 @@ void drawCalendar(const GfxRenderer& renderer, const Rect& box) {
     const int cellX = x0 + slot % 7 * cell;
     const int cellY = y + slot / 7 * rowHeight;
     const bool today = data.timeIsLive && day == date.day;
-    if (today) renderer.fillRoundedRect(cellX, cellY, cell, rowHeight - 1, 4, Color::Black);
+    // On a roomy row the box holds the two dates, not the whole cell.
+    const int boxHeight = std::min(rowHeight - 1, showLunar ? dayHeight + lunarHeight : dayHeight + 2);
+    if (today) renderer.fillRoundedRect(cellX, cellY, cell, renderer.uiScale() > 1.0f ? boxHeight : rowHeight - 1, 4, Color::Black);
     snprintf(text, sizeof(text), "%d", day);
     drawCentered(renderer, SMALL_FONT_ID, cellX + cell / 2, cellY, text, EpdFontFamily::REGULAR, !today);
     if (!showLunar) continue;
@@ -281,10 +284,45 @@ void drawWeek(const GfxRenderer& renderer, const Rect& box) {
   }
 }
 
+#if CROSSPOINT_GRAY_UI
+// The ring below at the panel's own resolution, with smooth edges.
+void drawSmoothRing(const GfxRenderer& renderer, const int cx, const int cy, const int radius, const int thickness,
+                    const int percent) {
+  int x = cx - radius, y = cy - radius, width = 2 * radius, height = 2 * radius;
+  renderer.physicalRect(x, y, width, height);
+  const float outer = static_cast<float>(std::min(width, height)) / 2.0f;
+  const float inner = outer - outer * static_cast<float>(thickness) / static_cast<float>(radius);
+  constexpr float kStroke = 1.5f;
+  const int filled = std::clamp(percent, 0, 100);
+  const float angle = static_cast<float>(filled) * 6.2831853f / 100.0f;
+  const float endX = std::sin(angle), endY = -std::cos(angle);
+  renderer.drawShape(x, y, width, height, [&](const int col, const int row) {
+    const float dx = static_cast<float>(col) + 0.5f - outer, dy = static_cast<float>(row) + 0.5f - outer;
+    const float d = dx * dx + dy * dy;
+    if (d > (outer + 1) * (outer + 1) || d < (inner - 1) * (inner - 1)) return 0;
+    const float distance = std::sqrt(d);
+    const auto share = [](const float depth) { return std::clamp(depth + 0.5f, 0.0f, 1.0f); };
+    const float ring = std::min(share(outer - distance), share(distance - inner));
+    // How far inside each stroke, and inside the filled arc, the pixel lies.
+    const float strokes = std::max(share(kStroke - (outer - distance)), share(kStroke - (distance - inner)));
+    const float afterStart = share(dx);
+    const float beforeEnd = share(dx * endY - dy * endX);
+    const float arc = filled >= 100 ? 1.0f
+                      : filled <= 0 ? 0.0f
+                      : filled <= 50 ? std::min(afterStart, beforeEnd)
+                                     : std::max(afterStart, beforeEnd);
+    return static_cast<int>(256.0f * ring * std::max(strokes, arc));
+  });
+}
+#endif
+
 // A ring filled clockwise from twelve o'clock.
 void drawGauge(const GfxRenderer& renderer, const int cx, const int cy, const int radius, const int percent,
                const freeink::Icon& icon) {
   constexpr int kThickness = 10;
+#if CROSSPOINT_GRAY_UI
+  drawSmoothRing(renderer, cx, cy, radius, kThickness, percent);
+#else
   const int outer = radius * radius;
   const int outerEdge = (radius - 1) * (radius - 1);
   const int inner = (radius - kThickness) * (radius - kThickness);
@@ -305,6 +343,7 @@ void drawGauge(const GfxRenderer& renderer, const int cx, const int cy, const in
       if (edge || inside) renderer.drawPixel(cx + dx, cy + dy);
     }
   }
+#endif
   drawLucideIcon(renderer, icon, cx - kIcon / 2, cy - kIcon / 2);
 }
 
@@ -333,7 +372,9 @@ void drawLower(const GfxRenderer& renderer, const Rect& box) {
 
   const int gaugeText = renderer.getLineHeight(UI_10_FONT_ID) + renderer.getLineHeight(SMALL_FONT_ID) - 2;
   const int radius = std::min((topHeight - gaugeText - 6) / 2, (half - 24) / 4);
-  const int gaugeY = box.y + radius + 1;
+  // The dense panel leaves room under the rings: they sit in its middle.
+  const int spare = topHeight - (2 * radius + gaugeText + 6);
+  const int gaugeY = box.y + radius + 1 + (renderer.uiScale() > 1.0f ? std::max(0, spare / 2) : 0);
   const int batteryX = box.x + half + half / 4 + 2;
   const int cardX = box.x + half + half * 3 / 4 + 2;
   drawGauge(renderer, batteryX, gaugeY, radius, data.batteryPercent, icon_dash_battery_32);

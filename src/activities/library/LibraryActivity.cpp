@@ -83,7 +83,7 @@ bool hasValidGridThumb(const std::string& path, const int width, const int heigh
   return valid;
 }
 
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
 // A grid thumbnail from before it carried a gray copy is made again once, as
 // Home does for its own sizes.
 bool gridThumbWantsGrayCopy(const std::string& path) { return Bitmap::lacksGrayCopy(path); }

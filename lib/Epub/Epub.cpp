@@ -1720,7 +1720,7 @@ std::string Epub::getAdaptiveThumbBmpPath(int width, int height) const {
   return getAdaptiveThumbBmpPathForDimensions(cachePath, width, height);
 }
 
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
 // On a gray-UI panel a thumbnail carries an 8-bit gray copy after its 1-bit
 // pixels. One generated before that, or by a build without it, is made again.
 // Asked once the file is known to exist with the right dimensions.
@@ -1746,7 +1746,7 @@ bool Epub::generateThumbBmp(int width, int height, const GfxRenderer* renderer, 
 // shared decoder and both writers have finished, so an interrupted build can retry.
 bool Epub::tryGenerateJpegThumbPair(int width, int height, int secondWidth, int secondHeight,
                                     const GfxRenderer& renderer, int readerFontId) const {
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
   // Each thumbnail then carries a gray copy after its 1-bit pixels. The shared
   // decode below writes none (and its size check would reject one), so the
   // caller makes the two sizes one at a time, as it does when this fails.
@@ -1917,7 +1917,7 @@ bool Epub::generateThumbBmpInternal(int width, int height, const bool adaptiveCo
     BufferedThumbOutput thumbOut(thumbBmp);
     bool success = JpegToBmpConverter::jpegFileTo1BitBmpStreamWithSize(
         coverJpg, thumbOut, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain, monoDither);
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
     // The 8-bit gray copy goes straight after the 1-bit pixels, in the same file.
     if (success &&
         !(coverJpg.seek(0) && JpegToBmpConverter::jpegFileToGray8BmpStreamWithSize(
@@ -1957,7 +1957,7 @@ bool Epub::generateThumbBmpInternal(int width, int height, const bool adaptiveCo
     BufferedThumbOutput thumbOut(thumbBmp);
     bool success = PngToBmpConverter::pngFileTo1BitBmpStreamWithSize(
         coverPng, thumbOut, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain, monoDither);
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
     if (success &&
         !(coverPng.seek(0) && PngToBmpConverter::pngFileToGray8BmpStreamWithSize(
                                   coverPng, thumbOut, THUMB_TARGET_WIDTH, THUMB_TARGET_HEIGHT, adaptiveContain))) {
@@ -1981,7 +1981,7 @@ bool Epub::generateThumbBmpInternal(int width, int height, const bool adaptiveCo
                                             return GifToBmpConverter::gifFileTo1BitBmpStreamWithSize(
                                                 gif, bmp, width, height, adaptiveContain, monoDither);
                                           });
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
     if (converted) markThumbWithoutGray(thumbPath);
 #endif
     return converted;

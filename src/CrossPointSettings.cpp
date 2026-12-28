@@ -533,7 +533,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   bars["legacyXtcTopUsesBottom"] = legacyXtcTopUsesBottom != 0;
 
   // Library-local choices stay out of the settings catalog and Web Settings.
-  doc["ltqDefaults"] = 2;
+  doc["ltqDefaults"] = 3;
   doc["librarySortMethod"] = librarySortMethod;
   doc["librarySortDescending"] = librarySortDescending;
   doc["libraryListExpanded"] = libraryListExpanded;
@@ -1088,6 +1088,15 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc, bool importingCrossPoint
     if (screenMarginVertical == MIN_SCREEN_MARGIN) screenMarginVertical = 20;
     if (screenMarginHorizontal == MIN_SCREEN_MARGIN) screenMarginHorizontal = 20;
     if (lineHeightPercent == 100) lineHeightPercent = 110;
+    needsResave = true;
+  }
+  // Third round, 4 Plus: no sweep across the page (it adds about 0.2 s to a
+  // turn) and a clearing refresh every 10 pages instead of 15.
+  if ((doc["ltqDefaults"] | 0) < 3) {
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+    pageTurnAnimation = 0;
+    if (refreshFrequency == REFRESH_15) refreshFrequency = REFRESH_10;
+#endif
     needsResave = true;
   }
   if (needsResave) requestResave();

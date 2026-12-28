@@ -18,6 +18,21 @@ bool sealInk(const int x, const int y) {
 }
 
 void drawSeal(const GfxRenderer& renderer, const int left, const int top, const int size) {
+#if CROSSPOINT_GRAY_UI
+  // At the panel's own resolution, each pixel with its share of ink.
+  int x = left, y = top, width = size, height = size;
+  renderer.physicalRect(x, y, width, height);
+  renderer.drawShape(x, y, width, height, [&](const int col, const int row) {
+    const int x0 = col * kLogoLacThuQuanSize / width, x1 = std::max(x0 + 1, (col + 1) * kLogoLacThuQuanSize / width);
+    const int y0 = row * kLogoLacThuQuanSize / height, y1 = std::max(y0 + 1, (row + 1) * kLogoLacThuQuanSize / height);
+    int ink = 0;
+    for (int sy = y0; sy < y1; ++sy) {
+      for (int sx = x0; sx < x1; ++sx) ink += sealInk(sx, sy);
+    }
+    return 256 * ink / ((x1 - x0) * (y1 - y0));
+  });
+  return;
+#endif
   for (int y = 0; y < size; ++y) {
     const int y0 = y * kLogoLacThuQuanSize / size;
     const int y1 = std::max(y0 + 1, (y + 1) * kLogoLacThuQuanSize / size);

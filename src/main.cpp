@@ -294,7 +294,11 @@ EpdFontFamily bitter16FontFamily(&bitter16RegularFont, &bitter16BoldFont, &bitte
 #ifdef SIMULATOR
 // The simulator's board profiles carry no UI scale.
 constexpr bool kScaledUi = false;
+#ifdef SIMULATOR_DEVICE_METALIO_EINK4_PLUS
+constexpr bool kNativeUiFaces = true;
+#else
 constexpr bool kNativeUiFaces = false;
+#endif
 #else
 constexpr bool kScaledUi = BoardConfig::DEFAULT_DEVICE.uiScale != 1.0f;
 constexpr bool kNativeUiFaces = BoardConfig::DEFAULT_DEVICE.uiScale == 1.5f;
@@ -1688,7 +1692,7 @@ void setup() {
   // driver: mbedTLS and the AES driver take theirs from internal RAM only.
   heap_caps_malloc_extmem_enable(CROSSINK_PSRAM_MALLOC_THRESHOLD);
 #endif
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS && !defined(SIMULATOR)
   // A deep-sleep wake is the power-off fallback (the Plus's only deep sleep),
   // woken by the expander's INT, which any key or the accelerometer can pull.
   // Unless the power key is held, sleep again now: before the rest of setup, so
@@ -1781,7 +1785,7 @@ void setup() {
 #if FREEINK_DEVICE_PICCO
   powerManager.restoreBatteryAfterSleep(usbSleepWake);
 #endif
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS && !defined(SIMULATOR)
   // The AP dropped the S31 for missing ACKs (802.11 reason 34) seconds after
   // joining and NTP replies went missing. Alongside the profile's 15 dBm TX cap
   // (applied in HalWifi's esp_wifi_start wrapper): no modem sleep from station

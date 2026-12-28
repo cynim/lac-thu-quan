@@ -68,7 +68,7 @@ void yieldDuringThumbnail(uint8_t& rowsSinceYield) {
   vTaskDelay(1);
 }
 
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
 // Append an 8-bit grayscale BMP (top-down, gray palette) holding `gray`,
 // width * height bytes, after the 1-bit thumbnail already written to `out`.
 void appendGrayCopy(HalFile& out, const uint8_t* gray, const uint16_t width, const uint16_t height) {
@@ -591,7 +591,7 @@ bool Xtc::generateThumbBmp(uint16_t width, uint16_t height, bool coverGrid) cons
   if (coverGrid) thumbPath = coverGridThumbnailPath(std::move(thumbPath));
   const bool thumbExists = Storage.exists(thumbPath.c_str());
   if (thumbExists) {
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
     // One made before thumbnails carried a gray copy is made again.
     if (thumbnailHasDimensions(thumbPath, width, height) && !Bitmap::lacksGrayCopy(thumbPath)) {
       return true;
@@ -681,7 +681,7 @@ bool Xtc::generateThumbBmp(uint16_t width, uint16_t height, bool coverGrid) cons
         static_cast<uint32_t>(srcHeight_fp > visibleHeight_fp ? (srcHeight_fp - visibleHeight_fp) / 2 : 0);
     bool success = writeExact(thumbBmp, reinterpret_cast<const uint8_t*>(&bmpHeader), sizeof(bmpHeader));
     uint8_t rowsSinceYield = 0;
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
     // The averaged gray of every thumbnail pixel, kept to store after the 1-bit rows.
     auto grayCopy = makeUniqueNoThrow<uint8_t[]>(static_cast<size_t>(thumbWidth) * thumbHeight);
 #endif
@@ -725,7 +725,7 @@ bool Xtc::generateThumbBmp(uint16_t width, uint16_t height, bool coverGrid) cons
         if (srcXEnd > pageInfo.width) srcXEnd = pageInfo.width;
         const uint32_t totalCount = (srcYEnd - srcYStart) * (srcXEnd - srcXStart);
         const uint8_t avgGray = totalCount > 0 ? static_cast<uint8_t>(graySums[dstX] / totalCount) : 255;
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
         if (grayCopy) grayCopy[static_cast<size_t>(dstY) * thumbWidth + dstX] = avgGray;
 #endif
         uint32_t hash = static_cast<uint32_t>(dstX) * 374761393u + static_cast<uint32_t>(dstY) * 668265263u;
@@ -738,7 +738,7 @@ bool Xtc::generateThumbBmp(uint16_t width, uint16_t height, bool coverGrid) cons
       success = success && writeExact(thumbBmp, outputRow.get(), rowSize);
       yieldDuringThumbnail(rowsSinceYield);
     }
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
     // The marker carries the final name: the temporary file is renamed to it below.
     if (success) finishGrayCopy(thumbBmp, thumbPath, grayCopy.get(), thumbWidth, thumbHeight);
 #endif
@@ -780,7 +780,7 @@ bool Xtc::generateThumbBmp(uint16_t width, uint16_t height, bool coverGrid) cons
   createBmpHeader(&bmpHeader, thumbWidth, thumbHeight, BmpRowOrder::TopDown);
   thumbBmp.write(reinterpret_cast<const uint8_t*>(&bmpHeader), sizeof(BmpHeader));
 
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
   // The averaged gray of every thumbnail pixel, kept to store after the 1-bit rows.
   auto grayCopy = makeUniqueNoThrow<uint8_t[]>(static_cast<size_t>(thumbWidth) * thumbHeight);
 #endif
@@ -847,7 +847,7 @@ bool Xtc::generateThumbBmp(uint16_t width, uint16_t height, bool coverGrid) cons
       }
 
       uint8_t avgGray = (totalCount > 0) ? static_cast<uint8_t>(graySum / totalCount) : 255;
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
       if (grayCopy) grayCopy[static_cast<size_t>(dstY) * thumbWidth + dstX] = avgGray;
 #endif
       uint32_t hash = static_cast<uint32_t>(dstX) * 374761393u + static_cast<uint32_t>(dstY) * 668265263u;
@@ -867,7 +867,7 @@ bool Xtc::generateThumbBmp(uint16_t width, uint16_t height, bool coverGrid) cons
     thumbBmp.write(rowBuffer, rowSize);
     yieldDuringThumbnail(rowsSinceYield);
   }
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
   finishGrayCopy(thumbBmp, thumbPath, grayCopy.get(), thumbWidth, thumbHeight);
 #endif
 

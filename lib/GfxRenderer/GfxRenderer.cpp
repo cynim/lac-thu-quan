@@ -1185,7 +1185,7 @@ void GfxRenderer::drawGrayPairFontPixel(int x, int y, const uint8_t coverage) co
 #if CROSSPOINT_GRAY_UI
 uint8_t GfxRenderer::grayUnder(const int px, const int py) const {
   const uint8_t ink = grayInk_[py * panelWidth + px];
-  if (ink != GRAY_FOLLOWS_FB) return ink;
+  if (ink != GRAY_FOLLOWS_FB) return ink & 0x0F;
   return (frameBuffer[py * panelWidthBytes + (px >> 3)] & (0x80 >> (px & 7))) ? 0 : 15;
 }
 
@@ -1223,7 +1223,7 @@ void GfxRenderer::recordGlyphInk(const uint8_t* bitmap, const int width, const i
       const int py = physical.y + x * physical.dxY + y * physical.dyY;
       if (px < 0 || px >= panelWidth || py < 0 || py >= panelHeight) continue;
       uint8_t& ink = grayInk_[py * panelWidth + px];
-      const int under = ink != GRAY_FOLLOWS_FB ? ink : 15 - target;
+      const int under = ink != GRAY_FOLLOWS_FB ? ink & 0x0F : 15 - target;
       ink = static_cast<uint8_t>(under + ((target - under) * coverage) / 3);
     }
   }
@@ -1293,6 +1293,20 @@ static constexpr uint8_t kGrayUiLevels[16][3] = {
     {10, 2, 10}, {10, 2, 10}, {6, 1, 10},  {8, 1, 10},  // 9..12
     {10, 1, 11}, {12, 1, 11}, {10, 0, 11},              // 13..15
 };
+#elif CROSSPOINT_GRAY_UI_COVERS
+// The full ramp for covers, except the two levels edges use: those go straight
+// from white to their level, as without covers. kCoverInk keeps covers off
+// them. A frame runs only the phases its own level changes need, so the long
+// recipes cost nothing on a screen where no cover changes.
+static constexpr uint8_t kGrayUiLevels[16][3] = {
+    {1, 2, 1},                                          // 0
+    {10, 4, 8},  {8, 3, 8},   {4, 2, 8},   {10, 3, 8},  // 1..4
+    {6, 2, 9},   {6, 2, 9},   {8, 2, 9},   {8, 2, 9},   // 5..8
+    {1, 0, 8},                                          // 9: light edge
+    {10, 2, 10}, {6, 1, 10},                            // 10, 11
+    {3, 0, 10},                                         // 12: dark edge
+    {10, 1, 11}, {12, 1, 11}, {8, 0, 11},               // 13..15
+};
 #else
 // Edge levels only: the UI sends GRAY_EDGE_LIGHT_INK (9), GRAY_EDGE_DARK_INK
 // (12) and 15. They go straight from white to their level, which is grainy
@@ -1314,8 +1328,14 @@ bool GfxRenderer::beginGrayFrame() const {
   }
   const size_t pixels = static_cast<size_t>(panelWidth) * panelHeight;
   // Kept for the renderer's lifetime: a gray frame is drawn on every UI update.
+#ifdef SIMULATOR
+  // The host has no PSRAM; its gray previews use plain memory.
+  if (!grayInk_) grayInk_ = makeDefaultByteBufferNoThrow(pixels);
+  if (!grayImage_) grayImage_ = makeDefaultByteBufferNoThrow(pixels / 2);
+#else
   if (!grayInk_) grayInk_ = makePsramByteBufferNoThrow(pixels);
   if (!grayImage_) grayImage_ = makePsramByteBufferNoThrow(pixels / 2);
+#endif
   if (!grayInk_ || !grayImage_) {
     LOG_ERR("GFX", "No PSRAM for a gray frame; drawing black and white");
     return false;
@@ -1363,15 +1383,25 @@ void GfxRenderer::recordBitmapGray(const Bitmap& bitmap, const int x, const int 
       screenX += x;
       if (screenX < 0) continue;
       if (screenX >= getScreenWidth()) break;
-      grayBlend(screenX, screenY, preInvert ? lum[col] / 17 : 15 - lum[col] / 17, 256);
+      const int ink = preInvert ? lum[col] / 17 : 15 - lum[col] / 17;
+#if CROSSPOINT_GRAY_UI_FULL_TONE
+      grayBlend(screenX, screenY, ink, 256);
+#else
+      if (textClipActive_ && (screenX < textClipLeft_ || screenX >= textClipRight_ || screenY < textClipTop_ ||
+                              screenY >= textClipBottom_)) {
+        continue;
+      }
+      int px, py;
+      rotateCoordinates(orientation, screenX, screenY, &px, &py, panelWidth, panelHeight);
+      if (px < 0 || px >= panelWidth || py < 0 || py >= panelHeight) continue;
+      grayInk_[py * panelWidth + px] = static_cast<uint8_t>(GRAY_COVER | ink);
+#endif
     }
   }
 }
 
 bool GfxRenderer::displayGrayFrame(const HalDisplay::RefreshMode refreshMode) const {
-#if CROSSPOINT_GRAY_UI_FULL_TONE
-  const auto shown = [](const uint8_t ink) { return ink; };
-#else
+#if !CROSSPOINT_GRAY_UI_FULL_TONE
   // Edge pixels are shown at one of the two levels a book page's anti-aliasing
   // uses (GRAY_EDGE_LIGHT_INK, GRAY_EDGE_DARK_INK); anything lighter than the
   // light one is left as paper. Night mode complements the image on its way
@@ -1393,9 +1423,16 @@ bool GfxRenderer::displayGrayFrame(const HalDisplay::RefreshMode refreshMode) co
                                            15,
                                            15};
   const bool inverted = display.isInverted();
-  const auto shown = [inverted](const uint8_t ink) {
+  const auto edge = [inverted](const uint8_t ink) {
     return inverted ? static_cast<uint8_t>(15 - kEdgeInk[15 - ink]) : kEdgeInk[ink];
   };
+#if CROSSPOINT_GRAY_UI_COVERS
+  // The next level with the nearest measured lightness for the two edge ones.
+  static constexpr uint8_t kCoverInk[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 10, 11, 13, 13, 14, 15};
+  const auto cover = [inverted](const uint8_t ink) {
+    return inverted ? static_cast<uint8_t>(15 - kCoverInk[15 - ink]) : kCoverInk[ink];
+  };
+#endif
 #endif
   // Two pixels per byte, left one in the high nibble. Most 8-pixel runs carry
   // no recorded gray, and a framebuffer pixel is shown as 0 or 15 in every mode,
@@ -1425,7 +1462,18 @@ bool GfxRenderer::displayGrayFrame(const HalDisplay::RefreshMode refreshMode) co
         continue;
       }
       for (int k = 0; k < 4; ++k) {
-        out[k] = static_cast<uint8_t>((shown(grayUnder(px + 2 * k, py)) << 4) | shown(grayUnder(px + 2 * k + 1, py)));
+        const auto level = [&](const int x) -> uint8_t {
+#if !CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
+          const uint8_t raw = inkRow[x];
+          if (raw != GRAY_FOLLOWS_FB && (raw & GRAY_COVER)) return cover(raw & 0x0F);
+#endif
+          return edge(grayUnder(x, py));
+#else
+          return grayUnder(x, py);
+#endif
+        };
+        out[k] = static_cast<uint8_t>((level(px + 2 * k) << 4) | level(px + 2 * k + 1));
       }
     }
   }
@@ -2225,6 +2273,11 @@ void GfxRenderer::drawOrMeasureText(const int fontId, const int x, const int y, 
 void GfxRenderer::drawLine(int x1, int y1, int x2, int y2, const bool state) const {
   if (uiScaleActive()) {
     const PhysicalScope off(*this);
+    if (x1 == x2 && y1 != y2) {
+      // As thick as a horizontal line: the extra columns go to the right.
+      for (int i = 0; i < spw(1); ++i) drawLine(sp(x1) + i, sp(y1), sp(x2) + i, sp(y2), state);
+      return;
+    }
     drawLine(sp(x1), sp(y1), sp(x2), sp(y2), spw(1), state);
     return;
   }
@@ -3034,6 +3087,18 @@ void GfxRenderer::plotCoverage(const int x, const int y, const bool black, const
   if (coverage * 2 >= 256) drawPixel(x, y, black);
 }
 
+void GfxRenderer::drawShape(int x, int y, int width, int height, const std::function<int(int, int)>& coverage,
+                            const bool black) const {
+  if (fontCacheManager_ && fontCacheManager_->isScanning()) return;
+  const PhysicalScope off(*this);
+  for (int row = 0; row < height; ++row) {
+    for (int col = 0; col < width; ++col) {
+      const int value = coverage(col, row);
+      if (value > 0) plotCoverage(x + col, y + row, black, value);
+    }
+  }
+}
+
 void GfxRenderer::drawMask(const uint8_t* bits, const int srcWidth, const int srcHeight, const bool inkIsZero, int x,
                            int y, int width, int height, const bool black) const {
   if (uiScaleActive()) {
@@ -3306,7 +3371,7 @@ bool GfxRenderer::drawBitmap(const Bitmap& bitmap, int x, int y, int maxWidth, i
     }
   }
 
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
   if (grayFrameActive_ && renderMode == BW && bitmap.is1Bit() && !monochromeMask) {
     recordBitmapGray(bitmap, x, y, scale, isScaled, cropPixX, cropPixY);
   }
@@ -3385,7 +3450,7 @@ bool GfxRenderer::drawBitmap1Bit(const Bitmap& bitmap, int x, int y, int maxWidt
     }
   }
 
-#if CROSSPOINT_GRAY_UI_FULL_TONE
+#if CROSSPOINT_GRAY_UI_COVERS
   if (grayFrameActive_ && renderMode == BW) recordBitmapGray(bitmap, x, y, scale, isScaled, 0, 0);
 #endif
   const int renderedWidth =

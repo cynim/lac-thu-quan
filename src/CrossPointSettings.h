@@ -639,8 +639,12 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t sleepTimeoutMinutes = 10;
   // Quarter-dBm ceiling; 0 preserves the driver's default transmit power.
   uint8_t wifiTransmitPower = 0;
-  // E-ink refresh frequency (default 15 pages)
+  // E-ink refresh frequency (default 15 pages, 10 on the 4 Plus)
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  uint8_t refreshFrequency = REFRESH_10;
+#else
   uint8_t refreshFrequency = REFRESH_15;
+#endif
   uint8_t hyphenationEnabled = 0;
 
   // Reader screen margins. Legacy single-axis settings initialize both values.
@@ -790,7 +794,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   bool hasPanelVcomRecord() const;
   // A page turn in a book sweeps across the screen (the panel driver's wipe)
   // instead of appearing everywhere at once.
-  uint8_t pageTurnAnimation = 1;
+  uint8_t pageTurnAnimation = 0;
 #endif
 #if FREEINK_DEVICE_PICCO
   enum class SlideSwitchAction : uint8_t { Light, NightMode, TouchControls, TiltPageTurn };
