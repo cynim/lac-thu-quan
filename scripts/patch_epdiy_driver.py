@@ -1,4 +1,4 @@
-"""Metalio E-Ink 4 Plus: four changes to the SDK's panel driver, made in the checked-out submodule.
+"""Metalio E-Ink 4 Plus: six changes to the SDK's panel driver, made in the checked-out submodule.
 
 The build lets small changes of the gray interface take the short black/white drive
 (FREEINK_EPDIY_GRAY16_SMALL_CHANGE_DU). That drive knows black and white only, so:
@@ -14,6 +14,11 @@ drawn again, 28 phases, and the whole page waits for it. Those edges are two or 
 away from black, so they are now moved straight there, as the vendor's DU table already does
 for the way back. Unchanged white is left alone, which also ends the faint flash of the paper
 at every turn; the page redrawn every few turns still refreshes it.
+
+The short drive tops up unchanged black and white too. A progress bar redrawn a hundred times
+then pushed the whole screen one way with nothing back, and the panel kept a negative of that
+screen (12/2026). So the short table obeys FREEINK_EPDIY_TUNED_TOPUP_GAP_MS as well
+(shortDuPlain), and epdiyDeepClean() runs balanced black/white cycles to clear such a trace.
 """
 
 from pathlib import Path
@@ -73,6 +78,65 @@ const EpdWaveform* swiftText(const EpdWaveform* base) {
 
 """
 
+PLAIN_DU = r"""// The short table without its top-up of unchanged black and white, for a frame that
+// follows another within kTopUpGapUs. See scripts/patch_epdiy_driver.py.
+const EpdWaveform* shortDuPlain(const EpdWaveform* base) {
+  static uint8_t table[8 * 16 * 4];
+  static EpdWaveformPhases phases = {};
+  static const EpdWaveformPhases* ranges[] = {&phases};
+  static EpdWaveformMode mode = {};
+  static const EpdWaveformMode* modes[] = {&mode};
+  static EpdWaveform plain = {};
+  if (phases.luts) return &plain;
+  const EpdWaveformPhases* from = base->mode_data[0]->range_data[0];
+  if (from->phases != 8) return base;
+  memcpy(table, from->luts, sizeof(table));
+  for (int f = 0; f < 8; ++f) {
+    table[f * 64] &= static_cast<uint8_t>(~(3 << 6));       // black stays black
+    table[f * 64 + 15 * 4 + 3] &= static_cast<uint8_t>(~3);  // white stays white
+  }
+  mode = *base->mode_data[0];
+  mode.temp_ranges = 1;
+  mode.range_data = ranges;
+  plain = *base;
+  plain.num_modes = 1;
+  plain.mode_data = modes;
+  phases = *from;
+  phases.luts = table;
+  return &plain;
+}
+
+"""
+
+DEEP_CLEAN = r"""// Balanced black/white cycles over the whole panel: each pushes every pixel as long one way
+// as the other, which works out charge left by many one-way frames. The next frame is then
+// drawn on every pixel.
+bool epdiyDeepClean(const int cycles) {
+  if (!g_started) return false;
+  waitPass();
+  dropAhead();
+  if (g_powerLock) xSemaphoreTake(g_powerLock, portMAX_DELAY);
+  if (g_powerOffTimer) esp_timer_stop(g_powerOffTimer);
+  g_asleep = false;
+  g_prePoweredUs = 0;
+  if (!g_powered) {
+    epd_poweron();
+    g_powered = true;
+  }
+  bool ok = metalioplus::panelPowerGood();
+  for (int i = 0; ok && i < cycles; ++i) {
+    ok = epd_clear_once_checked() == EPD_DRAW_SUCCESS;
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
+  powerOffLocked();
+  g_firstFrameAllPixels = true;
+  g_glassMatchesFront = false;
+  if (g_powerLock) xSemaphoreGive(g_powerLock);
+  return ok;
+}
+
+"""
+
 EDITS = [
     (
         "uint32_t mapGray16Image(const uint8_t* levels, bool& approx, bool inverted = false) {\n",
@@ -98,7 +162,7 @@ EDITS = [
     ),
     (
         "bool drawFront(Draw how, const bool grayApprox = false) {\n",
-        SWIFT + "bool drawFront(Draw how, const bool grayApprox = false) {\n",
+        SWIFT + PLAIN_DU + "bool drawFront(Draw how, const bool grayApprox = false) {\n",
     ),
     (
         "  if (startAligned) waveform = fastStart;\n",
@@ -107,6 +171,22 @@ EDITS = [
     (
         "                   (how == Draw::Du && !kGray16SmallChangeDu);\n",
         "                   (how == Draw::Du && (g_builtinInk || !kGray16SmallChangeDu));\n",
+    ),
+    (
+        "  if (how == Draw::Du) waveform = shortDu;\n",
+        "  bool duTopUp = false;\n"
+        "  if (how == Draw::Du) {\n"
+        "    duTopUp = kTopUpGapUs == 0 || g_lastTopUpUs == 0 || startUs - g_lastTopUpUs >= kTopUpGapUs;\n"
+        "    waveform = duTopUp ? shortDu : shortDuPlain(shortDu);\n"
+        "  }\n",
+    ),
+    (
+        "  if (tunedTable && !withoutTopUp && err == EPD_DRAW_SUCCESS) g_lastTopUpUs = drawnUs;\n",
+        "  if (((tunedTable && !withoutTopUp) || duTopUp) && err == EPD_DRAW_SUCCESS) g_lastTopUpUs = drawnUs;\n",
+    ),
+    (
+        "PanelDriver& epdiyDriver() {\n",
+        DEEP_CLEAN + "PanelDriver& epdiyDriver() {\n",
     ),
 ]
 

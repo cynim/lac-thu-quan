@@ -68,6 +68,9 @@ enum class SettingAction {
   DownloadFonts,
   TtfRendering,
   ClockSync,
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  CleanPanel,
+#endif
 };
 
 struct SettingInfo {

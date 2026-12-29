@@ -278,7 +278,9 @@ void SdFirmwareUpdateActivity::render(RenderLock&&) {
   } else if (state == State::UPDATING) {
     // Throttle redraws to once per percent.
     const unsigned int pct = progressPercent.load();
-    if (pct == lastRenderedPercent) {
+    // The 4 Plus panel keeps a trace of a screen redrawn a hundred times in a row.
+    const unsigned int step = BoardConfig::isMetalioEInk4Plus() ? 10 : 1;
+    if (pct / step == lastRenderedPercent / step) {
       return;
     }
     lastRenderedPercent = pct;

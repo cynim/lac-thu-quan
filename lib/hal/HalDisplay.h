@@ -152,6 +152,9 @@ class HalDisplay {
   // differ from `bw` (the status bar); the planes are the prepared ones.
   // False, with nothing drawn, when the driver has no prepared frame to use.
   bool displayPreparedFrame();
+  // Runs about seven seconds of balanced black/white cycles, which clear a trace
+  // of an earlier screen. The next frame is drawn on every pixel.
+  bool cleanPanel();
   // A frame follows shortly: the panel's supply starts to come up now.
   void expectFrame() { einkDisplay.expectFrame(); }
 #endif

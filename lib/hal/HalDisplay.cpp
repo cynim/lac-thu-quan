@@ -7,6 +7,12 @@
 
 #include "HalSpiBus.h"
 
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+namespace freeink {
+bool epdiyDeepClean(int cycles);  // added by scripts/patch_epdiy_driver.py
+}
+#endif
+
 namespace {
 // Some SDK revisions omit the optional Quick Resume baseline restore API.
 // Keep this check dependent on the display type so those revisions still build.
@@ -357,6 +363,12 @@ void HalDisplay::displayGrayBuffer(bool turnOffScreen) {
 bool HalDisplay::displayPreparedFrame() {
   HalSpiBus::Lock spiLock;
   return einkDisplay.displayPreparedFrame();
+}
+
+bool HalDisplay::cleanPanel() {
+  constexpr int kCycles = 20;
+  HalSpiBus::Lock spiLock;
+  return freeink::epdiyDeepClean(kCycles);
 }
 #endif
 

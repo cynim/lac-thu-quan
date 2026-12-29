@@ -1797,6 +1797,18 @@ void SettingsActivity::toggleCurrentSetting() {
       case SettingAction::KeyboardLayouts:
         startActivityForResult(std::make_unique<KeyboardLayoutsActivity>(renderer, mappedInput), resultHandler);
         break;
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+      case SettingAction::CleanPanel: {
+        {
+          RenderLock lock(*this);
+#ifndef SIMULATOR  // its display has no panel to clean
+          if (!display.cleanPanel()) LOG_ERR("SET", "Panel cleaning failed");
+#endif
+        }
+        requestUpdate();
+        break;
+      }
+#endif
       case SettingAction::ClockSync:
         startActivityForResult(std::make_unique<ClockSyncActivity>(renderer, mappedInput), resultHandler);
         break;

@@ -142,11 +142,14 @@ void OtaUpdateActivity::render(RenderLock&&) {
   float updaterProgress = 0;
   if (state == UPDATE_IN_PROGRESS) {
     updaterProgress = static_cast<float>(updater.getProcessedSize()) / static_cast<float>(updater.getTotalSize());
-    // Only update every 2% at the most
-    if (static_cast<int>(updaterProgress * 50) == lastUpdaterPercentage / 2) {
+    // Only update every 2% at the most; every 10% on the 4 Plus, whose panel
+    // keeps a trace of a screen redrawn many times in a row.
+    const int percent = static_cast<int>(updaterProgress * 100);
+    const int step = BoardConfig::isMetalioEInk4Plus() ? 10 : 2;
+    if (percent / step == lastUpdaterPercentage / step) {
       return;
     }
-    lastUpdaterPercentage = static_cast<int>(updaterProgress * 100);
+    lastUpdaterPercentage = percent;
   }
 
   if (state == CHECKING_FOR_UPDATE) {

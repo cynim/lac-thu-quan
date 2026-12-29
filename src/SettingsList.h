@@ -1280,6 +1280,9 @@ inline std::vector<SettingInfo> buildGroupedDisplaySettingsList(const std::vecto
   displaySettings.push_back(SettingInfo::Action(StrId::STR_STATUS_BAR, SettingAction::DisplayStatusBar));
   displaySettings.push_back(SettingInfo::Action(StrId::STR_SCREEN_CALIBRATION, SettingAction::ScreenCalibration));
   addDisplaySetting(StrId::STR_REFRESH_FREQ);
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  displaySettings.push_back(SettingInfo::Action(StrId::STR_CLEAN_PANEL, SettingAction::CleanPanel));
+#endif
   addDisplaySetting(StrId::STR_READER_DARK_MODE);
   if (!SETTINGS.slideSwitchControlsDarkMode()) {
     addDisplaySetting(StrId::STR_DARK_MODE_SCHEDULE);
