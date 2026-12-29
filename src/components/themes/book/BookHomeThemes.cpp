@@ -141,12 +141,18 @@ void drawTitle(const GfxRenderer& renderer, const Rect& box, const char* title) 
   int y = box.y;
   for (const auto& line : renderer.wrappedText(font, title, box.width, 2, kBold)) {
     drawCentered(renderer, font, cx, y, line.c_str(), kBold);
-    y += box.height / 2;
+    y += lineHeight(renderer, UI_10_FONT_ID);
   }
 }
 }  // namespace
 
 // ---------------------------------------------------------------- One book ---
+
+namespace {
+// Compact only: how far the lines under a one-line title move up. Set with the
+// book, which is drawn before the row of the day's reading.
+int compactShift = 0;
+}  // namespace
 
 bool OneBookTheme::compact() { return !gpio.hasTouch(); }
 
@@ -163,9 +169,10 @@ OneBookTheme::Layout OneBookTheme::layoutFor(const GfxRenderer& renderer) {
   out.menu = Rect{safe.x, safe.y + safe.height - menu, safe.width, menu};
   int bottom = out.menu.y - 6;
   if (small) {
-    const int extras = lineHeight(renderer, SMALL_FONT_ID) + 8;
+    const int extras = kIcon + 10;
     bottom -= extras;
     out.extras = Rect{left, bottom, width, extras};
+    bottom -= 6;
   }
   const int stats = statsHeight(renderer);
   bottom -= stats;
@@ -185,6 +192,16 @@ OneBookTheme::Layout OneBookTheme::layoutFor(const GfxRenderer& renderer) {
   const int coverHeight = std::max(60, std::min(room, safe.width * 4 / 5));
   const int coverWidth = coverHeight * 2 / 3;
   const int spare = std::max(0, room - coverHeight);
+  if (small) {
+    // One block: the cover, the book under it, the day's reading under that.
+    const int h = std::max(60, std::min(room, safe.width * 11 / 12));
+    const int w = h * 2 / 3;
+    const int rest = std::max(0, room - h);
+    out.cover = Rect{safe.x + (safe.width - w) / 2, top + rest / 4, w, h};
+    out.text = Rect{left, out.cover.y + h + 12, width, text};
+    out.stats.y = out.text.y + text + 8;
+    return out;
+  }
   out.cover = Rect{safe.x + (safe.width - coverWidth) / 2, top + spare / 3, coverWidth, coverHeight};
   out.text = Rect{left, bottom - text - spare / 3, width, text};
   return out;
@@ -218,6 +235,7 @@ void OneBookTheme::drawRecentBookCover(GfxRenderer& renderer, Rect /*rect*/, con
   renderer.drawLine(header.x, header.y + header.height, header.x + header.width, header.y + header.height);
 
   if (recentBooks.empty()) {
+    compactShift = 0;
     drawNoBook(renderer, layout.cover);
     return;
   }
@@ -226,8 +244,19 @@ void OneBookTheme::drawRecentBookCover(GfxRenderer& renderer, Rect /*rect*/, con
 
   const int body = lineHeight(renderer, UI_10_FONT_ID);
   int y = layout.text.y;
-  drawTitle(renderer, Rect{layout.text.x, y, layout.text.width, 2 * body}, book.title.c_str());
-  y += 2 * body + 4;
+  const int titleFont = renderer.filenameFontId(UI_12_FONT_ID);
+  const bool oneLine = renderer.getTextWidth(titleFont, book.title.c_str(), kBold) <= layout.text.width;
+  int titleHeight = 2 * body;
+  if (compact()) {
+    titleHeight = oneLine ? lineHeight(renderer, UI_12_FONT_ID)
+                          : body * static_cast<int>(renderer
+                                                        .wrappedText(renderer.filenameFontId(UI_10_FONT_ID),
+                                                                     book.title.c_str(), layout.text.width, 2, kBold)
+                                                        .size());
+  }
+  compactShift = 2 * body - titleHeight;
+  drawTitle(renderer, Rect{layout.text.x, y, layout.text.width, titleHeight}, book.title.c_str());
+  y += titleHeight + 4;
   std::string detail = book.author;
   if (currentChapterTitle != nullptr && *currentChapterTitle != '\0') {
     if (!detail.empty()) detail += " · ";
@@ -247,7 +276,13 @@ void OneBookTheme::drawRecentBookCover(GfxRenderer& renderer, Rect /*rect*/, con
 void OneBookTheme::drawButtonMenu(GfxRenderer& renderer, Rect /*rect*/, const int buttonCount, const int selectedIndex,
                                   const std::function<const char*(int index)>& buttonLabel,
                                   const std::function<UIIcon(int index)>& rowIcon) const {
-  const Layout layout = layoutFor(renderer);
+  Layout layout = layoutFor(renderer);
+  if (compact()) {
+    layout.stats.y -= compactShift;
+    // The icons stand midway between the line of the day's reading and the buttons.
+    const int lineBottom = layout.stats.y + layout.stats.height - 6;
+    layout.extras.y = (lineBottom + layout.menu.y - layout.extras.height) / 2;
+  }
   const bool hasStats = buttonCount > 0 && rowIcon(0) == UIIcon::Chart;
   if (hasStats) {
     drawStatsRow(renderer, layout.stats, selectedIndex == 0);
@@ -261,17 +296,22 @@ void OneBookTheme::drawButtonMenu(GfxRenderer& renderer, Rect /*rect*/, const in
   const int count = buttonCount - first;
   if (count <= 0) return;
   const int slot = layout.extras.width / count;
-  const int y = layout.extras.y + (layout.extras.height - lineHeight(renderer, SMALL_FONT_ID)) / 2;
   for (int i = 0; i < count; ++i) {
-    const std::string fitted = renderer.truncatedText(SMALL_FONT_ID, buttonLabel(first + i), slot - 14);
-    const char* label = fitted.c_str();
-    const int cx = layout.extras.x + i * slot + slot / 2;
     const bool selected = selectedIndex == first + i;
-    const int width = std::min(slot, renderer.getTextWidth(SMALL_FONT_ID, label) + 20);
+    const Rect& row = layout.extras;
+    const int cx = row.x + i * slot + slot / 2;
+    // The name joins the icon while it is selected.
+    const std::string name =
+        selected ? renderer.truncatedText(UI_10_FONT_ID, buttonLabel(first + i), slot - kIcon - 34) : std::string{};
+    const int nameWidth = selected ? renderer.getTextWidth(UI_10_FONT_ID, name.c_str()) + 8 : 0;
+    const int x = cx - (kIcon + nameWidth) / 2;
     if (selected) {
-      renderer.fillRoundedRect(cx - width / 2, layout.extras.y, width, layout.extras.height, 6, Color::Black);
+      renderer.fillRoundedRect(x - 12, row.y, kIcon + nameWidth + 24, row.height, 8, Color::Black);
+      renderer.drawText(UI_10_FONT_ID, x + kIcon + 8, row.y + (row.height - lineHeight(renderer, UI_10_FONT_ID)) / 2,
+                        name.c_str(), false);
     }
-    drawCentered(renderer, SMALL_FONT_ID, cx, y, label, EpdFontFamily::REGULAR, !selected);
+    const freeink::Icon* picture = iconForName(rowIcon(first + i), kIcon);
+    if (picture != nullptr) drawLucideIcon(renderer, *picture, x, row.y + (row.height - kIcon) / 2, !selected);
   }
 }
 

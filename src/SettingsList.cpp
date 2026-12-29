@@ -511,6 +511,8 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
       StrId::STR_DATE_SEPARATOR, &CrossPointSettings::dateSeparator,
       {StrId::STR_DATE_SEPARATOR_PERIOD, StrId::STR_DATE_SEPARATOR_HYPHEN, StrId::STR_DATE_SEPARATOR_SLASH},
       "dateSeparator", StrId::STR_CAT_SYSTEM));
+  add(SettingInfo::Toggle(StrId::STR_STATUS_BAR_LUNAR_DATE, &CrossPointSettings::statusBarLunarDate,
+                          "statusBarLunarDate", StrId::STR_CAT_SYSTEM));
   // Persistence flag for NTP debounce. Resetting from the web UI forces a re-sync
   // on next WiFi connect, which is useful when crossing time zones.
   add(SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &CrossPointSettings::clockHasBeenSynced, "clockHasBeenSynced",

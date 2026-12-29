@@ -40,6 +40,10 @@ enum BarItem {
 constexpr int DISPLAY_BATTERY_ROW = 3;
 constexpr int DISPLAY_TEXT_SIZE_ROW = 4;
 constexpr int ROOT_TEXT_SIZE_ROW = 3;
+// The last row of both lists, one switch for all bars. Only with a clock: the
+// date is not offered without one.
+constexpr int DISPLAY_LUNAR_ROW = 5;
+constexpr int ROOT_LUNAR_ROW = 4;
 
 constexpr ReaderStatusBarItem pickerItems[] = {
     ReaderStatusBarItem::Clock,
@@ -186,9 +190,9 @@ ReaderStatusBarPosition StatusBarSettingsActivity::selectedPosition() const {
 }
 
 void StatusBarSettingsActivity::refreshItemCount() {
-  visibleItemCount = displayContext ? DISPLAY_TEXT_SIZE_ROW + 1
+  visibleItemCount = displayContext ? DISPLAY_TEXT_SIZE_ROW + 1 + (halClock.isAvailable() ? 1 : 0)
                      : view == View::Root
-                         ? ROOT_TEXT_SIZE_ROW + 1
+                         ? ROOT_TEXT_SIZE_ROW + 1 + (halClock.isAvailable() ? 1 : 0)
                          : (SETTINGS.readerStatusBar(selectedPosition()).centered ? SEPARATOR : CENTER_ITEMS) + 1;
   selectedIndex = std::clamp(selectedIndex, 0, visibleItemCount - 1);
 }
@@ -282,6 +286,13 @@ void StatusBarSettingsActivity::handleSelection() {
 }
 
 void StatusBarSettingsActivity::openOptionPicker() {
+  if (displayContext ? selectedIndex == DISPLAY_LUNAR_ROW : view == View::Root && selectedIndex == ROOT_LUNAR_ROW) {
+    SETTINGS.statusBarLunarDate = !SETTINGS.statusBarLunarDate;
+    SETTINGS.saveToFile();
+    listNav.requestSelection(selectedIndex);
+    requestUpdate();
+    return;
+  }
   if ((displayContext && selectedIndex == DISPLAY_TEXT_SIZE_ROW) ||
       (!displayContext && view == View::Root && selectedIndex == ROOT_TEXT_SIZE_ROW)) {
     optionPopup.show(StrId::STR_STATUS_BAR_TEXT_SIZE, textSizeNames, 3,
@@ -472,7 +483,11 @@ void StatusBarSettingsActivity::buildSettingsScreen(UiApp::ScreenType& screen) {
   for (int i = 0; i < visibleItemCount; ++i) {
     fui::ListItem row;
     row.actionValue = static_cast<int16_t>(i);
-    if (displayContext && i == DISPLAY_TEXT_SIZE_ROW) {
+    if (displayContext ? i == DISPLAY_LUNAR_ROW : view == View::Root && i == ROOT_LUNAR_ROW) {
+      row.label = tr(STR_STATUS_BAR_LUNAR_DATE);
+      row.toggle = true;
+      row.toggleChecked = SETTINGS.statusBarLunarDate != 0;
+    } else if (displayContext && i == DISPLAY_TEXT_SIZE_ROW) {
       row.label = tr(STR_STATUS_BAR_TEXT_SIZE);
       row.value = I18N.get(textSizeNames[std::min<uint8_t>(SETTINGS.displayStatusBarTextSize, 2)]);
     } else if (displayContext && i == DISPLAY_BATTERY_ROW) {

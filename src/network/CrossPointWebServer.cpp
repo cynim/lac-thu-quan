@@ -213,6 +213,7 @@ bool isWebSettingAvailable(const SettingInfo& setting) {
       case StrId::STR_CLOCK_FORMAT:
       case StrId::STR_DATE_FORMAT:
       case StrId::STR_DATE_SEPARATOR:
+      case StrId::STR_STATUS_BAR_LUNAR_DATE:
       case StrId::STR_CLOCK_SYNCED:
         return false;
       default:

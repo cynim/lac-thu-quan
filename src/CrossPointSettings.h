@@ -521,6 +521,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t dateFormat = DATE_FORMAT_MONTH_DAY_YEAR_LONG;
   // Separator for numeric dates. Text-based date formats do not use it.
   uint8_t dateSeparator = DATE_SEPARATOR_SLASH;
+  uint8_t statusBarLunarDate = 1;  // the lunar day after the date in the status bars
   // Set once an NTP sync succeeds. Used to skip re-syncing on every WiFi connect.
   // Resetting to 0 (e.g. via the web UI) forces a re-sync on next WiFi connect.
   uint8_t clockHasBeenSynced = 0;

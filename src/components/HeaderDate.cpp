@@ -60,6 +60,7 @@ bool formatHeaderDateText(char* buffer, const size_t length) { return formatHead
 
 bool formatStatusBarDateText(char* buffer, const size_t length) {
   if (!formatHeaderDateImpl(buffer, length)) return false;
+  if (!SETTINGS.statusBarLunarDate) return true;
   ReadingStatsDateTime now;
   if (!getCurrentLocalDailyReadingDateTime(now) || !now.date.isValid()) return true;
   // The conversion takes dozens of sines and the bar asks a few times per page.
