@@ -26,6 +26,9 @@ class InflateReader {
   static constexpr size_t RING_SEGMENT_BYTES = 8192;
   static constexpr size_t RING_SEGMENTS = 4;
   bool initWithSegments(uint8_t* const (&segments)[RING_SEGMENTS]);
+  // A stream packed with a small window. The caller owns it; it must be at least
+  // as large as the packer's and outlive all reads.
+  void initWithWindow(uint8_t* window, size_t size);
   void setReadCallback(int (*cb)(uzlib_uncomp*));
 
   // Requires len + 1 bytes of destination capacity to reject extra output.

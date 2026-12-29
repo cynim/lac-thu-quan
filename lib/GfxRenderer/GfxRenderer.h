@@ -858,6 +858,8 @@ class GfxRenderer {
   bool beginGrayFrame() const;
   void endGrayFrame() const { grayFrameActive_ = false; }
   bool isGrayFrame() const { return grayFrameActive_; }
+  // In a gray frame: give a pixel its exact level, 0 = white .. 15 = black.
+  void setGrayPixel(int x, int y, uint8_t ink) const;
   // Show a still picture in the panel's 16 levels, placed as drawBitmap()
   // places it, in one clean frame of the panel's own table (smooth levels; a
   // still does not mind that they pass through black). The levels come from

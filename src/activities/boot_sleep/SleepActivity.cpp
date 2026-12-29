@@ -37,6 +37,7 @@
 #include "CrossPointState.h"
 #include "ImageFolderIndex.h"
 #include "RecentBooksStore.h"
+#include "SleepBambooArt.h"
 #include "SleepCoverAssets.h"
 #include "activities/reader/ReaderUtils.h"
 #include "components/UITheme.h"
@@ -44,7 +45,6 @@
 #include "components/themes/minimal/MinimalTheme.h"
 #include "fontIds.h"
 #include "images/LogoLacThuQuan.h"
-#include "images/MoonIcon.h"
 
 namespace {
 
@@ -1192,30 +1192,71 @@ void SleepActivity::renderCoverWallSleepScreen() const {
 }
 
 void SleepActivity::renderLastScreenSleepScreen() const {
-  const auto safe = UITheme::getInstance().getScreenSafeArea(renderer);
-  if (ReaderUtils::readerDarkModeEnabled()) {
-    renderer.drawImageInverted(MoonIcon, safe.x, safe.y + safe.height - MOONICON_HEIGHT, MOONICON_WIDTH,
-                               MOONICON_HEIGHT);
-  } else {
-    renderer.drawImage(MoonIcon, safe.x, safe.y + safe.height - MOONICON_HEIGHT, MOONICON_WIDTH, MOONICON_HEIGHT);
-  }
-  drawIndexingLabel();
-  // Normally only the moon differs from the displayed frame, so a differential FAST
-  // update avoids the flashing clean pass on an inverted night-mode page.
+  if (!bamboo) bamboo = makeUniqueNoThrow<SleepBambooArt>(renderer);
+  if (!bamboo) return;
+
   if (cleanPreparationFrame) {
+    bamboo->draw(/*grayAsBlack=*/false);
+    drawIndexingLabel();
     renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+    bamboo->markGrayForRedraw();
     monochromeFrame = true;
-  } else if (gpio.deviceIsX3()) {
-#ifndef SIMULATOR
-    // On the UC8253 X3 a changed-pixels-only update leaves the charge of the
-    // pages read before it, and the page turns gray once the rails are off.
-    // One flash of the negative clears it, as on the other sleep screens.
-    if (display.displayBalancedForSleep()) return;
-#endif
-    renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
-  } else {
-    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    return;
   }
+
+#if CROSSPOINT_GRAY_UI
+  if (renderer.beginGrayFrame()) {
+    bamboo->draw(/*grayAsBlack=*/false);
+    drawIndexingLabel();
+    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    renderer.endGrayFrame();
+    bamboo->markGrayForRedraw();
+    return;
+  }
+#endif
+
+  // The way a page with smooth text is shown: a black and white base with the
+  // gray pixels black, then two masks that lighten them. The masks are drawn in
+  // the frame buffer, so the base has to be put aside first.
+  bool gray = renderer.supportsTextGrayscale() && bamboo->draw(/*grayAsBlack=*/true);
+  if (gray) {
+    drawIndexingLabel();
+    gray = renderer.storeBwBuffer();
+  }
+  if (!gray) {
+    bamboo->draw(/*grayAsBlack=*/false);
+    drawIndexingLabel();
+  }
+
+  // On the UC8253 X3 a changed-pixels-only update leaves the charge of the
+  // pages read before it, and the page turns gray once the rails are off.
+  // One flash of the negative clears it, as on the other sleep screens.
+  bool balanced = false;
+#ifndef SIMULATOR
+  if (gpio.deviceIsX3()) balanced = display.displayBalancedForSleep();
+#endif
+  if (!gray) {
+    if (balanced) return;
+    if (gpio.deviceIsX3()) {
+      renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
+    } else {
+      renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    }
+    return;
+  }
+
+  renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
+  bool planes = true;
+  for (const auto mode : {GfxRenderer::GRAYSCALE_LSB, GfxRenderer::GRAYSCALE_MSB}) {
+    renderer.setRenderMode(mode);
+    renderer.clearScreen(0x00);
+    planes = bamboo->draw(false) && planes;
+    copySleepGrayPlane();
+  }
+  if (planes) renderer.displayGrayBuffer(TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
+  renderer.setRenderMode(GfxRenderer::BW);
+  renderer.restoreBwBuffer();
+  bamboo->markGrayForRedraw();
 }
 
 void SleepActivity::renderBlankSleepScreen() const {

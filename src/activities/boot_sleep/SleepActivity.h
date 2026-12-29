@@ -1,8 +1,10 @@
 #pragma once
+#include <memory>
 #include <string>
 #include <utility>
 
 #include "ChargingBookPreparation.h"
+#include "SleepBambooArt.h"
 #include "activities/Activity.h"
 
 class Bitmap;
@@ -79,6 +81,7 @@ class SleepActivity final : public Activity {
   bool quickResumeBackgroundAvailable = true;
   bool sleepPopupShown = false;
   bool cleanPreparationFrame = false;
+  mutable std::unique_ptr<SleepBambooArt> bamboo;  // Quick Resume picture
   std::string currentBookPath;
   bool fromTimeout = false;
   GfxRenderer::Orientation sleepPopupOrientation = GfxRenderer::Orientation::Portrait;

@@ -1188,6 +1188,13 @@ void GfxRenderer::drawGrayPairFontPixel(int x, int y, const uint8_t coverage) co
 #endif
 
 #if CROSSPOINT_GRAY_UI
+void GfxRenderer::setGrayPixel(const int x, const int y, const uint8_t ink) const {
+  int px, py;
+  rotateCoordinates(orientation, x, y, &px, &py, panelWidth, panelHeight);
+  if (px < 0 || px >= panelWidth || py < 0 || py >= panelHeight) return;
+  grayInk_[py * panelWidth + px] = static_cast<uint8_t>(GRAY_COVER | (ink & 0x0F));
+}
+
 uint8_t GfxRenderer::grayUnder(const int px, const int py) const {
   const uint8_t ink = grayInk_[py * panelWidth + px];
   if (ink != GRAY_FOLLOWS_FB) return ink & 0x0F;

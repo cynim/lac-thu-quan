@@ -17,6 +17,12 @@ bool InflateReader::initWithSegments(uint8_t* const (&segments)[RING_SEGMENTS]) 
   return true;
 }
 
+void InflateReader::initWithWindow(uint8_t* window, const size_t size) {
+  init();
+  memset(window, 0, size);
+  uzlib_uncompress_init(&decomp, window, static_cast<unsigned int>(size));
+}
+
 void InflateReader::setReadCallback(int (*cb)(uzlib_uncomp*)) { decomp.source_read_cb = cb; }
 
 void InflateReader::setSource(const uint8_t* src, size_t len) {
