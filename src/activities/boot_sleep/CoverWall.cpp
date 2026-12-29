@@ -96,6 +96,15 @@ std::string thumbPath(const RecentBook& book, const Rect& tile) {
   return UITheme::getCoverThumbPath(SleepCoverAssets::reusableCoverPathFor(book.path), tile.width, tile.height, false);
 }
 
+bool hasThumb(const std::string& path) {
+  if (!Storage.exists(path.c_str())) return false;
+#if CROSSPOINT_GRAY_UI_COVERS
+  return !Bitmap::lacksGrayCopy(path);
+#else
+  return true;
+#endif
+}
+
 // Covers that could not be made are not tried again before the next start.
 std::array<size_t, 8> failed{};
 size_t nextFailed = 0;
@@ -239,7 +248,7 @@ bool makeMissingCover(const GfxRenderer& renderer, const RecentBook& book, const
   if (!canHaveThumb(book)) return false;
   const std::string path = thumbPath(book, tile);
   const size_t key = std::hash<std::string>{}(path);
-  if (path.empty() || Storage.exists(path.c_str())) return false;
+  if (path.empty() || hasThumb(path)) return false;
   if (std::find(failed.begin(), failed.end(), key) != failed.end()) return false;
   if (makeThumb(renderer, book, tile)) return true;
   failed[nextFailed++ % failed.size()] = key;
@@ -260,7 +269,7 @@ bool prepare(const GfxRenderer& renderer, const std::function<bool()>& stop) {
       const Rect& tile = layout.tiles[size];
       const std::string path = thumbPath(book, tile);
       const size_t key = std::hash<std::string>{}(path);
-      if (path.empty() || Storage.exists(path.c_str())) continue;
+      if (path.empty() || hasThumb(path)) continue;
       if (std::find(failed.begin(), failed.end(), key) != failed.end()) continue;
       if (stop()) return false;
       if (!makeThumb(renderer, book, tile)) failed[nextFailed++ % failed.size()] = key;

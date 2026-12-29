@@ -78,6 +78,7 @@ void appendGrayCopy(HalFile& out, const uint8_t* gray, const uint16_t width, con
   header[0] = 'B';
   header[1] = 'M';
   writeLe32(header + 2, pixelOffset + rowBytes * height);
+  writeLe32(header + 6, kGrayCopyVersion);
   writeLe32(header + 10, pixelOffset);
   writeLe32(header + 14, 40);
   writeLe32(header + 18, width);

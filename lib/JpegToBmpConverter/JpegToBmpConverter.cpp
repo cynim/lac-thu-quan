@@ -65,7 +65,7 @@ void writeBmpHeader8bit(Print& bmpOut, const int width, const int height) {
   bmpOut.write('B');
   bmpOut.write('M');
   write32(bmpOut, fileSize);
-  write32(bmpOut, 0);                      // Reserved
+  write32(bmpOut, kGrayCopyVersion);       // Reserved: see Bitmap::lacksGrayCopy()
   write32(bmpOut, 14 + 40 + paletteSize);  // Offset to pixel data
 
   // DIB Header (BITMAPINFOHEADER - 40 bytes)
@@ -620,7 +620,7 @@ bool initializeOutput(BmpConvertCtx& ctx, Arena& scratchArena, Print& bmpOut, in
   const int outWidth = geometry.outWidth;
   const int outHeight = geometry.outHeight;
   const bool needsScaling = geometry.needsScaling;
-  const bool smoothUpscale = (progressive || monoDither == MonoDither::PreserveTones) && needsScaling &&
+  const bool smoothUpscale = (progressive || gray8 || monoDither == MonoDither::PreserveTones) && needsScaling &&
                              geometry.scaleX_fp <= FP_ONE && geometry.scaleY_fp <= FP_ONE &&
                              (geometry.scaleX_fp < FP_ONE || geometry.scaleY_fp < FP_ONE);
 

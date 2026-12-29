@@ -11,6 +11,10 @@
 struct BmpHeader;
 
 // Helper functions
+// Kept in the reserved word of a gray copy's header; a copy with another number
+// is made again. 2: small covers are enlarged smoothly.
+inline constexpr uint32_t kGrayCopyVersion = 2;
+
 uint8_t quantize(int gray, int x, int y);
 uint8_t quantizeSimple(int gray);
 uint8_t quantize1bit(int gray, int x, int y);

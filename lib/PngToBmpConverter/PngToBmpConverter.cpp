@@ -107,7 +107,7 @@ void writeBmpHeader8bit(Print& bmpOut, const int width, const int height) {
   bmpOut.write('B');
   bmpOut.write('M');
   write32(bmpOut, fileSize);
-  write32(bmpOut, 0);
+  write32(bmpOut, kGrayCopyVersion);  // reserved: see Bitmap::lacksGrayCopy()
   write32(bmpOut, 14 + 40 + paletteSize);
 
   write32(bmpOut, 40);

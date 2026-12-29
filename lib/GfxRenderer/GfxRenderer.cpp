@@ -1362,6 +1362,58 @@ bool GfxRenderer::beginGrayFrame() const {
   return true;
 }
 
+#if CROSSPOINT_GRAY_UI_COVERS && !CROSSPOINT_GRAY_UI_FULL_TONE
+namespace {
+// How a cover becomes ink on this panel. Its levels are few and unevenly spaced,
+// so a value is diffused over the two nearest ones by their measured lightness
+// (see kGrayUiLevels); truncating it left flat patches, all of them too dark.
+struct CoverTone {
+  // Levels kCoverInk leaves as they are, with their lightness of 255.
+  static constexpr int kLevels = 14;
+  static constexpr uint8_t kInk[kLevels] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 14, 15};
+  static constexpr uint8_t kLight[kLevels] = {255, 250, 222, 217, 199, 168, 166, 130, 125, 105, 71, 33, 20, 5};
+  uint8_t curve[256];    // the picture's gray to the lightness wanted
+  uint8_t nearest[256];  // a lightness to the index of the nearest level
+
+  // `histogram` counts the picture's grays. The range in use is stretched to the
+  // panel's, a dark picture is lifted, and the middle gets some more contrast.
+  void build(const uint32_t (&histogram)[256]) {
+    uint32_t total = 0;
+    for (const uint32_t n : histogram) total += n;
+    const auto at = [&](const uint32_t share) {
+      uint32_t seen = 0;
+      for (int i = 0; i < 256; ++i) {
+        seen += histogram[i];
+        if (static_cast<uint64_t>(seen) * 100 >= static_cast<uint64_t>(total) * share) return i;
+      }
+      return 255;
+    };
+    const int low = at(1), middle = at(50), high = at(99);
+    const bool stretch = total > 0 && high - low > 40;  // else a flat or empty picture
+    const float gain = stretch ? std::min(1.6f, 250.0f / static_cast<float>(high - low)) : 1.0f;
+    const auto stretched = [&](const int gray) {
+      return stretch ? std::clamp(static_cast<float>(gray - low) * gain / 255.0f, 0.0f, 1.0f)
+                     : static_cast<float>(gray) / 255.0f;
+    };
+    constexpr float kMiddle = 0.42f, kMostLift = 0.6f, kContrast = 0.55f;
+    const float now = stretched(middle);
+    const float lift =
+        stretch && now < kMiddle ? std::max(kMostLift, std::log(kMiddle) / std::log(std::max(now, 0.02f))) : 1.0f;
+    for (int i = 0; i < 256; ++i) {
+      const float v = std::pow(stretched(i), lift);
+      const float s = v * v * (3.0f - 2.0f * v);
+      curve[i] = static_cast<uint8_t>(std::lround((stretch ? v + (s - v) * kContrast : v) * 255.0f));
+      int best = 0;
+      for (int k = 1; k < kLevels; ++k) {
+        if (std::abs(kLight[k] - i) < std::abs(kLight[best] - i)) best = k;
+      }
+      nearest[i] = static_cast<uint8_t>(best);
+    }
+  }
+};
+}  // namespace
+#endif
+
 // Same placement as the bitmap draw that just ran: display row and column,
 // less the crop, scaled, then offset.
 void GfxRenderer::recordBitmapGray(const Bitmap& bitmap, const int x, const int y, const float scale,
@@ -1378,27 +1430,76 @@ void GfxRenderer::recordBitmapGray(const Bitmap& bitmap, const int x, const int 
   // levels are stored complemented to come out positive, as its framebuffer
   // bits are (see preserveImagePolarity).
   const bool preInvert = display.isInverted();
+#if CROSSPOINT_GRAY_UI_FULL_TONE
   auto scratch = makeUniqueNoThrow<uint8_t[]>(static_cast<size_t>(width) + gray.getRowBytes());
   if (!scratch) return;
   uint8_t* const lum = scratch.get();
   uint8_t* const raw = lum + width;
+#else
+  // The row above, this one and the one below, then the file's row.
+  auto scratch = makeUniqueNoThrow<uint8_t[]>(static_cast<size_t>(width) * 3 + gray.getRowBytes());
+  auto errors = makeUniqueNoThrow<int16_t[]>((static_cast<size_t>(width) + 2) * 2);
+  auto tone = makeUniqueNoThrow<CoverTone>();
+  auto histogram = makeUniqueNoThrow<uint32_t[]>(256);
+  if (!scratch || !errors || !tone || !histogram) return;
+  uint8_t* const raw = scratch.get() + static_cast<size_t>(width) * 3;
+  for (int row = 0; row < height; row += 4) {
+    if (gray.readRowGray(row, scratch.get(), raw) != BmpReaderError::Ok) return;
+    for (int col = 0; col < width; ++col) ++histogram[scratch[col]];
+  }
+  tone->build(*reinterpret_cast<const uint32_t(*)[256]>(histogram.get()));
+  histogram.reset();
+  int held[3] = {-1, -1, -1};  // which picture row each of the three buffers holds
+  const auto rowAt = [&](const int wanted) -> const uint8_t* {
+    const int row = std::clamp(wanted, 0, height - 1);
+    uint8_t* const buffer = scratch.get() + static_cast<size_t>(row % 3) * width;
+    if (held[row % 3] != row) {
+      if (gray.readRowGray(row, buffer, raw) != BmpReaderError::Ok) return nullptr;
+      held[row % 3] = row;
+    }
+    return buffer;
+  };
+  int16_t* error = errors.get() + 1;
+  int16_t* nextError = error + width + 2;
+#endif
   for (int row = cropPixY; row < height - cropPixY; ++row) {
     int screenY = row - cropPixY;
     if (isScaled) screenY = static_cast<int>(std::floor(screenY * scale));
     screenY += y;
     if (screenY < 0) continue;
     if (screenY >= getScreenHeight()) break;
+#if CROSSPOINT_GRAY_UI_FULL_TONE
     if (gray.readRowGray(row, lum, raw) != BmpReaderError::Ok) return;
+#else
+    const uint8_t* const above = rowAt(row - 1);
+    const uint8_t* const lum = rowAt(row);
+    const uint8_t* const below = rowAt(row + 1);
+    if (!above || !lum || !below) return;
+    std::fill(nextError - 1, nextError + width + 1, static_cast<int16_t>(0));
+#endif
     for (int col = cropPixX; col < width - cropPixX; ++col) {
       int screenX = col - cropPixX;
       if (isScaled) screenX = static_cast<int>(std::floor(screenX * scale));
       screenX += x;
       if (screenX < 0) continue;
       if (screenX >= getScreenWidth()) break;
-      const int ink = preInvert ? lum[col] / 17 : 15 - lum[col] / 17;
 #if CROSSPOINT_GRAY_UI_FULL_TONE
+      const int ink = preInvert ? lum[col] / 17 : 15 - lum[col] / 17;
       grayBlend(screenX, screenY, ink, 256);
 #else
+      const int left = std::max(0, col - 1), right = std::min(width - 1, col + 1);
+      const int around = above[left] + 2 * above[col] + above[right] + 2 * lum[left] + 4 * lum[col] + 2 * lum[right] +
+                         below[left] + 2 * below[col] + below[right];
+      const int detail = lum[col] - around / 16;  // a little sharper, but not the noise
+      const int sharp = std::abs(detail) > 2 ? std::clamp(lum[col] + detail * 3 / 5, 0, 255) : lum[col];
+      const int wanted = tone->curve[sharp] + error[col] / 16;
+      const int level = tone->nearest[std::clamp(wanted, 0, 255)];
+      const int off = std::clamp(wanted - CoverTone::kLight[level], -64, 64);
+      error[col + 1] = static_cast<int16_t>(error[col + 1] + off * 7);
+      nextError[col - 1] = static_cast<int16_t>(nextError[col - 1] + off * 3);
+      nextError[col] = static_cast<int16_t>(nextError[col] + off * 5);
+      nextError[col + 1] = static_cast<int16_t>(nextError[col + 1] + off);
+      const int ink = preInvert ? 15 - CoverTone::kInk[level] : CoverTone::kInk[level];
       if (textClipActive_ && (screenX < textClipLeft_ || screenX >= textClipRight_ || screenY < textClipTop_ ||
                               screenY >= textClipBottom_)) {
         continue;
@@ -1409,6 +1510,9 @@ void GfxRenderer::recordBitmapGray(const Bitmap& bitmap, const int x, const int 
       grayInk_[py * panelWidth + px] = static_cast<uint8_t>(GRAY_COVER | ink);
 #endif
     }
+#if !CROSSPOINT_GRAY_UI_FULL_TONE
+    std::swap(error, nextError);
+#endif
   }
 }
 
