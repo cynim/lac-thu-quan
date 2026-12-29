@@ -42,6 +42,7 @@
 #include "home/FileBrowserActivity.h"
 #include "home/HomeActivity.h"
 #include "home/RecentBookProgress.h"
+#include "home/RecentBooksActivity.h"
 #include "library/LibraryActivity.h"
 #include "network/CrossPointWebServerActivity.h"
 #include "network/NearbyBookTransferActivity.h"
@@ -1125,6 +1126,15 @@ void ActivityManager::goToLibrary() {
   replaceActivity(std::move(library));
 }
 
+void ActivityManager::goToRecentBooks() {
+  auto recent = makeUniqueNoThrow<RecentBooksActivity>(renderer, mappedInput);
+  if (!recent) {
+    LOG_ERR("ACT", "Cannot allocate Recent activity");
+    return;
+  }
+  replaceActivity(std::move(recent));
+}
+
 bool ActivityManager::goToPlugins(const bool networkBootReady) {
 #ifndef SIMULATOR
   if (!networkBootReady) {
@@ -1329,6 +1339,8 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, HalDisplay::RefreshMo
       initialMenuItem = HomeMenuItem::PLUGINS;
     } else if (activityName == "Library") {
       initialMenuItem = HomeMenuItem::LIBRARY;
+    } else if (activityName == "RecentBooks") {
+      initialMenuItem = HomeMenuItem::RECENT;
     } else if (activityName == "OpdsBookBrowser") {
       initialMenuItem = HomeMenuItem::FILE_TRANSFER;
     } else if (activityName == "CrossPointWebServer") {

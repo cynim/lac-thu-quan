@@ -235,6 +235,17 @@ bool showsChapter(const GfxRenderer& renderer) {
   return layout.strip && layout.date.height >= 110;
 }
 
+bool makeMissingCover(const GfxRenderer& renderer, const RecentBook& book, const Rect& tile) {
+  if (!canHaveThumb(book)) return false;
+  const std::string path = thumbPath(book, tile);
+  const size_t key = std::hash<std::string>{}(path);
+  if (path.empty() || Storage.exists(path.c_str())) return false;
+  if (std::find(failed.begin(), failed.end(), key) != failed.end()) return false;
+  if (makeThumb(renderer, book, tile)) return true;
+  failed[nextFailed++ % failed.size()] = key;
+  return false;
+}
+
 bool prepare(const GfxRenderer& renderer, const std::function<bool()>& stop) {
   const Layout layout = layoutFor(renderer);
   const auto& recents = RECENT_BOOKS.getBooks();

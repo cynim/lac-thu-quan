@@ -185,6 +185,23 @@ void drawMonth(const GfxRenderer& renderer, const Rect& box, const int maxRowHei
                  !today);
   }
 }
+
+bool menuSlots(const GfxRenderer& renderer, const Rect& menu, const int first, const int last,
+               const std::function<const char*(int index)>& label, MenuSlots& out) {
+  const int count = std::min(last - first, static_cast<int>(out.size()));
+  if (count <= 0) return false;
+  int labels = 0;
+  for (int i = 0; i < count; ++i) labels += renderer.getTextWidth(SMALL_FONT_ID, label(first + i));
+  const bool fit = labels + count * 10 <= menu.width;
+  const int spare = menu.width - labels;
+  int x = menu.x;
+  for (int i = 0; i < count; ++i) {
+    const int width = fit ? renderer.getTextWidth(SMALL_FONT_ID, label(first + i)) + spare / count : menu.width / count;
+    out[i] = Rect{x, menu.y, width, menu.height};
+    x += width;
+  }
+  return fit;
+}
 }  // namespace dashparts
 
 namespace {
@@ -568,18 +585,24 @@ void DeviceDashboardTheme::drawButtonMenu(GfxRenderer& renderer, Rect /*rect*/, 
   }
   TouchRegistry::getInstance().add(calendar, 0, TouchRegistry::Item);
 
-  const int count = buttonCount - 1;
+  // The figures under the book open the reading statistics.
+  int first = 1;
+  if (buttonCount > 1 && rowIcon(1) == UIIcon::Chart) {
+    const Rect box{layout.lower.x - 8, layout.lower.y - 4, layout.lower.width + 16, layout.menu.y - layout.lower.y};
+    if (selectedIndex == 1) renderer.drawRoundedRect(box.x, box.y, box.width, box.height, 3, 8, true);
+    TouchRegistry::getInstance().add(box, 1, TouchRegistry::Item);
+    first = 2;
+  }
+
+  const int count = buttonCount - first;
   if (count <= 0) return;
   const Rect& menu = layout.menu;
   renderer.drawLine(layout.lower.x, menu.y, layout.lower.x + layout.lower.width, menu.y);
-  const int tile = menu.width / count;
-  bool allFit = true;
-  for (int i = 1; i <= count; ++i) {
-    allFit = allFit && renderer.getTextWidth(SMALL_FONT_ID, buttonLabel(i)) <= tile - 6;
-  }
-  for (int i = 1; i <= count; ++i) {
-    const Rect slot{menu.x + (i - 1) * tile, menu.y, tile, menu.height};
-    const int cx = slot.x + tile / 2;
+  MenuSlots slots;
+  const bool allFit = menuSlots(renderer, menu, first, buttonCount, buttonLabel, slots);
+  for (int i = first; i < buttonCount; ++i) {
+    const Rect& slot = slots[i - first];
+    const int cx = slot.x + slot.width / 2;
     const bool selected = selectedIndex == i;
     const int iconY = menu.y + 6;
     if (selected) renderer.fillRoundedRect(cx - kIcon / 2 - 8, iconY - 3, kIcon + 16, kIcon + 6, 6, Color::Black);

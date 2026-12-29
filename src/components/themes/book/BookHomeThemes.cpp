@@ -96,12 +96,11 @@ void drawIconRow(const GfxRenderer& renderer, const Rect& menu, const int first,
   const int count = last - first;
   if (count <= 0) return;
   renderer.drawLine(menu.x + kSide, menu.y, menu.x + menu.width - kSide, menu.y);
-  const int tile = menu.width / count;
-  bool allFit = true;
-  for (int i = first; i < last; ++i) allFit = allFit && renderer.getTextWidth(SMALL_FONT_ID, label(i)) <= tile - 6;
+  MenuSlots slots;
+  const bool allFit = menuSlots(renderer, menu, first, last, label, slots);
   for (int i = first; i < last; ++i) {
-    const Rect slot{menu.x + (i - first) * tile, menu.y, tile, menu.height};
-    const int cx = slot.x + tile / 2;
+    const Rect& slot = slots[i - first];
+    const int cx = slot.x + slot.width / 2;
     const int iconY = menu.y + 7;
     if (selected == i) renderer.fillRoundedRect(cx - kIcon / 2 - 8, iconY - 3, kIcon + 16, kIcon + 6, 6, Color::Black);
     const freeink::Icon* picture = iconForName(icon(i), kIcon);
@@ -264,7 +263,8 @@ void OneBookTheme::drawButtonMenu(GfxRenderer& renderer, Rect /*rect*/, const in
   const int slot = layout.extras.width / count;
   const int y = layout.extras.y + (layout.extras.height - lineHeight(renderer, SMALL_FONT_ID)) / 2;
   for (int i = 0; i < count; ++i) {
-    const char* label = buttonLabel(first + i);
+    const std::string fitted = renderer.truncatedText(SMALL_FONT_ID, buttonLabel(first + i), slot - 14);
+    const char* label = fitted.c_str();
     const int cx = layout.extras.x + i * slot + slot / 2;
     const bool selected = selectedIndex == first + i;
     const int width = std::min(slot, renderer.getTextWidth(SMALL_FONT_ID, label) + 20);

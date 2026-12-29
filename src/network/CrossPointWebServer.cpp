@@ -1842,8 +1842,8 @@ void CrossPointWebServer::handleGetStatusBars() const {
   };
   addOption(ReaderStatusBarItem::Clock, tr(STR_STATUS_BAR_CLOCK));
   addOption(ReaderStatusBarItem::Date, tr(STR_DATE));
-  char dateText[32];
-  doc["datePreview"] = formatHeaderDateText(dateText, sizeof(dateText)) ? dateText : "";
+  char dateText[48];
+  doc["datePreview"] = formatStatusBarDateText(dateText, sizeof(dateText)) ? dateText : "";
   addOption(ReaderStatusBarItem::Battery, tr(STR_BATTERY));
   const auto combined = [](const char* first, const char* second) { return std::string(first) + " (" + second + ")"; };
   addOption(ReaderStatusBarItem::TimeLeftBook, combined(tr(STR_TIME_LEFT), tr(STR_BOOK)).c_str());

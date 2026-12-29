@@ -930,7 +930,7 @@ void BaseTheme::drawReaderStatusBar(const GfxRenderer& renderer, const ReaderSta
   const auto itemText = [&](const ReaderStatusBarItem item, char* scratch, const size_t len) -> const char* {
     switch (item) {
       case ReaderStatusBarItem::Date:
-        return formatHeaderDateText(scratch, len) ? scratch : nullptr;
+        return formatStatusBarDateText(scratch, len) ? scratch : nullptr;
       case ReaderStatusBarItem::Clock:
         if (content.previewClock) return content.previewClock;
         return halClock.isAvailable() &&

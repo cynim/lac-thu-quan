@@ -2,11 +2,15 @@
 
 #include <GfxRenderer.h>
 #include <HalClock.h>
+#include <LunarCalendar.h>
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdio>
+#include <cstring>
 
 #include "CrossPointSettings.h"
+#include "activities/reader/ReadingStatsUtils.h"
 #include "components/themes/BaseTheme.h"
 #include "fontIds.h"
 
@@ -53,6 +57,25 @@ bool formatHeaderDateImpl(char* buf, const size_t len) {
 }  // namespace
 
 bool formatHeaderDateText(char* buffer, const size_t length) { return formatHeaderDateImpl(buffer, length); }
+
+bool formatStatusBarDateText(char* buffer, const size_t length) {
+  if (!formatHeaderDateImpl(buffer, length)) return false;
+  ReadingStatsDateTime now;
+  if (!getCurrentLocalDailyReadingDateTime(now) || !now.date.isValid()) return true;
+  // The conversion takes dozens of sines and the bar asks a few times per page.
+  static ReadingStatsDate solar;
+  static lunar::Date day;
+  if (day.day == 0 || solar.day != now.date.day || solar.month != now.date.month || solar.year != now.date.year) {
+    solar = now.date;
+    day = lunar::fromSolar(solar.day, solar.month, solar.year);
+  }
+  const size_t used = strlen(buffer);
+  char suffix[24];
+  const int size = snprintf(suffix, sizeof(suffix), " (%u/%u âm)", static_cast<unsigned>(day.day),
+                            static_cast<unsigned>(day.month));
+  if (size > 0 && used + static_cast<size_t>(size) < length) memcpy(buffer + used, suffix, static_cast<size_t>(size) + 1);
+  return true;
+}
 
 int headerDateReservedWidth(const GfxRenderer& renderer) {
   char dateBuf[32];

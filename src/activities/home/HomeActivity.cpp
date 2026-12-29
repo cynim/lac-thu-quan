@@ -76,6 +76,7 @@ enum class HomeMenuAction {
   BrowseFiles,
   ContinueReading,
   Library,
+  RecentBooks,
   Plugins,
   ReadingStats,
   Bookmarks,
@@ -91,7 +92,7 @@ struct HomeMenuEntry {
 };
 
 struct HomeMenuEntries {
-  static constexpr int kCapacity = 9;
+  static constexpr int kCapacity = 10;
   std::array<HomeMenuEntry, kCapacity> entries{};
   int count = 0;
 
@@ -335,17 +336,18 @@ Rect singleCoverRect(const GfxRenderer& renderer) {
 
 bool usesMinimalHomeInteraction() { return isMinimalTheme(); }
 
-// From the top of the screen down. The compact home leaves out what its four
-// front buttons open.
+// The three homes of this firmware, from the top of the screen down. The compact
+// home leaves out what its four front buttons open.
 void appendBookHomeItems(HomeMenuEntries& items, bool hasPlugins, bool hasReadingStats, bool hasBookmarks,
                          bool hasClippings) {
   const bool compact = isCompactHome();
-  if (isCalendarBookTheme()) items.push({tr(STR_CLOCK_SYNC_NOW), UIIcon::Wifi, HomeMenuAction::SyncClock});
+  if (!isOneBookTheme()) items.push({tr(STR_CLOCK_SYNC_NOW), UIIcon::Wifi, HomeMenuAction::SyncClock});
   // The day's reading is on the screen from the first day, with nothing read yet.
   if (hasReadingStats || SETTINGS.shouldTrackReadingStats()) {
     items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
   }
   if (!compact) items.push({tr(STR_LIBRARY), Library, HomeMenuAction::Library});
+  items.push({tr(STR_RECENT_BOOKS_SHORT), Recent, HomeMenuAction::RecentBooks});
   items.push({tr(STR_BROWSE_FILES), Folder, HomeMenuAction::BrowseFiles});
   if (hasBookmarks || hasClippings) {
     items.push({savedItemsLabel(hasBookmarks, hasClippings), BookmarkIcon, HomeMenuAction::Bookmarks});
@@ -363,13 +365,9 @@ HomeMenuEntries buildSelectableHomeMenuItems(bool hasPlugins, bool hasReadingSta
   if (includeContinueReading) {
     items.push({tr(STR_CONTINUE_READING), Book, HomeMenuAction::ContinueReading});
   }
-  if (isBookHomeTheme()) {
+  if (usesDashboardData()) {
     appendBookHomeItems(items, hasPlugins, hasReadingStats, hasBookmarks, hasClippings);
     return items;
-  }
-  // The calendar of the device dashboard is an item of its own.
-  if (SETTINGS.uiTheme == CrossPointSettings::UI_THEME::DEVICE_DASHBOARD) {
-    items.push({tr(STR_CLOCK_SYNC_NOW), UIIcon::Wifi, HomeMenuAction::SyncClock});
   }
   appendHomeMenuItems(items, hasPlugins, hasReadingStats, hasBookmarks, hasClippings);
   return items;
@@ -383,6 +381,8 @@ HomeMenuAction homeActionForInitialMenuItem(HomeMenuItem item) {
       return HomeMenuAction::Library;
     case HomeMenuItem::PLUGINS:
       return HomeMenuAction::Plugins;
+    case HomeMenuItem::RECENT:
+      return HomeMenuAction::RecentBooks;
     case HomeMenuItem::FILE_TRANSFER:
       return HomeMenuAction::FileTransfer;
     case HomeMenuItem::SETTINGS_MENU:
@@ -608,7 +608,7 @@ static_assert(HomeActivity::kMaxCachedBooks >= LyraCarouselMetrics::values.homeR
 
 int HomeActivity::getMenuItemCount() const {
   if (coverGridUi) return static_cast<int>(recentBooks.size()) + (4 + hasPlugins);
-  if (isBookHomeTheme()) {
+  if (usesDashboardData()) {
     return getHomeMenuSelectionOffset(recentBooks) +
            buildSelectableHomeMenuItems(hasPlugins, hasReadingStats, hasBookmarks, hasClippings, false).size();
   }
@@ -619,7 +619,6 @@ int HomeActivity::getMenuItemCount() const {
   } else if (metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
     count++;  // Continue Reading menu item
   }
-  if (isDeviceDashboardTheme()) count++;  // calendar
   if (hasPlugins) count++;
   if (hasReadingStats) {
     count++;
@@ -647,7 +646,9 @@ void HomeActivity::moveHomeSelection(const bool vertical, const int direction) {
   const int books = getHomeMenuSelectionOffset(recentBooks);
   if (isDeviceDashboardTheme()) {
     addRow(0, books + 1);  // book and calendar, side by side
-    addRow(books + 1, total - books - 1);
+    int next = books + 1;
+    if (hasReadingStats || SETTINGS.shouldTrackReadingStats()) addRow(next++, 1);
+    addRow(next, total - next);
   } else if (isBookHomeTheme()) {
     int next = books;
     if (isCalendarBookTheme()) addRow(next++, 1);  // above the book
@@ -1091,6 +1092,7 @@ void HomeActivity::onEnter() {
       case HomeMenuItem::SETTINGS_MENU:
         selectorIndex = base + 3 + hasPlugins;
         break;
+      case HomeMenuItem::RECENT:  // not in this home
       case HomeMenuItem::NONE:
         break;
     }
@@ -1917,6 +1919,9 @@ void HomeActivity::loop() {
           case HomeMenuAction::Library:
             onLibraryOpen();
             break;
+          case HomeMenuAction::RecentBooks:
+            activityManager.goToRecentBooks();
+            return;
           case HomeMenuAction::Plugins:
             onPluginsOpen();
             break;
@@ -2173,6 +2178,9 @@ void HomeActivity::loop() {
         break;
       case HomeMenuAction::Library:
         onLibraryOpen();
+        break;
+      case HomeMenuAction::RecentBooks:
+        activityManager.goToRecentBooks();
         break;
       case HomeMenuAction::Plugins:
         onPluginsOpen();

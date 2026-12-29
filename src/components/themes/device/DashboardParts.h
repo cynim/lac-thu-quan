@@ -2,7 +2,9 @@
 
 #include <EpdFontFamily.h>
 
+#include <array>
 #include <cstddef>
+#include <functional>
 
 #include "components/themes/BaseTheme.h"
 
@@ -32,4 +34,10 @@ extern const char* const kSetClockText;
 void drawMonth(const GfxRenderer& renderer, const Rect& box, int maxRowHeight, bool roomy);
 // The book's cover from its thumbnail of that exact size, else the seal cover.
 void drawCover(GfxRenderer& renderer, const Rect& cover, const RecentBook& book);
+// The slots of the icon row, items `first` to `last` - 1. Each is as wide as its
+// label asks for. False when the labels do not fit side by side: the slots are
+// then equal and only the selected item shows its label.
+using MenuSlots = std::array<Rect, 10>;
+bool menuSlots(const GfxRenderer& renderer, const Rect& menu, int first, int last,
+               const std::function<const char*(int index)>& label, MenuSlots& out);
 }  // namespace dashparts
