@@ -272,7 +272,8 @@ bool HalDisplay::displayBalancedForSleep() {
   return false;
 #else
   const bool uc8279 = BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3Uc8279;
-  if (!uc8279 && BoardConfig::ACTIVE.board != BoardConfig::Board::XteinkX3) return false;
+  const bool x4 = BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4;
+  if (!uc8279 && !x4 && BoardConfig::ACTIVE.board != BoardConfig::Board::XteinkX3) return false;
   rejectPlainUiBaseline();
   HalSpiBus::Lock spiLock;
   if (uc8279) {
@@ -285,6 +286,16 @@ bool HalDisplay::displayBalancedForSleep() {
   const auto invert = [&] {
     for (uint32_t i = 0, size = einkDisplay.getBufferSize(); i < size; ++i) frame[i] = ~frame[i];
   };
+  if (x4) {
+    // One HALF alone left areas that were white already a blotchy gray, with
+    // the last screen's text brighter in them (seen on an X4). Each HALF cuts
+    // the panel's power by itself, so there are no rails to settle here.
+    invert();
+    einkDisplay.displayBuffer(EInkDisplay::HALF_REFRESH, false);
+    invert();
+    einkDisplay.displayBuffer(EInkDisplay::HALF_REFRESH, true);
+    return true;
+  }
   // The X3's full refresh starts from "the panel is white", whatever is on it,
   // so earlier screens keep a trace that grows back once the rails are off.
   // The HALF bank drives each pixel fully to its color (24 frames), so the

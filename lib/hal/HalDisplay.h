@@ -186,7 +186,7 @@ class HalDisplay {
 
   // Power management
   void deepSleep();
-  // Xteink X3, both controllers: shows the frame buffer as the last picture
+  // Xteink X4, and X3 with both controllers: shows the frame buffer as the last picture
   // before the panel loses power, with every pixel driven both ways first.
   // False on any other panel; nothing is drawn then.
   bool displayBalancedForSleep();
