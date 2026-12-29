@@ -3815,6 +3815,16 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
   const bool usePublisherSpacing = self->embeddedStyle && !self->isLightMode();
   if (!usePublisherSpacing) {
     stripPublisherSpacing(userAlignmentBlockStyle);
+  } else if (strcmp(name, "p") == 0 && !preformattedTag && !userAlignmentBlockStyle.keepPublisherAlignment &&
+             (userAlignmentBlockStyle.alignment == CssTextAlign::Left ||
+              userAlignmentBlockStyle.alignment == CssTextAlign::Justify ||
+              userAlignmentBlockStyle.alignment == CssTextAlign::None)) {
+    // Running text: the gap between paragraphs is the reader's setting (Extra
+    // Paragraph Spacing), not the book's. Many files put 1em above and below
+    // every paragraph, which left more than an empty line between them. Headings,
+    // quotes, centered lines and figures keep the margins of the book.
+    userAlignmentBlockStyle.marginTop = 0;
+    userAlignmentBlockStyle.marginBottom = 0;
   }
 
   if (preformattedTag && cssStyle.preserveWhitespace) {
