@@ -97,6 +97,9 @@ bool readHttpTime(const char* host, int64_t& epoch) {
 }  // namespace
 
 void HalClock::begin() {
+  // The first clock read allocates ESP-IDF's time locks for good. Do it before
+  // the heap fills up, not in the middle of opening a book (CrossPoint #4954).
+  (void)time(nullptr);
   _available = _sdkRtc.begin();
   LOG_INF("CLK", _available ? "SDK RTC found" : "RTC not found");
 }

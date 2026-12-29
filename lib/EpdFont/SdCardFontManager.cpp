@@ -316,7 +316,7 @@ void SdCardFontManager::unloadAll(GfxRenderer& renderer) {
     renderer.removeFont(lf.fontId);
     delete lf.font;
   }
-  loaded_.clear();
+  decltype(loaded_)().swap(loaded_);  // clear() would keep the buffer and split the heap
 #if CROSSINK_SCALABLE_FONTS
   for (auto& font : scalable_) font.reset();
   activeScalableId_ = 0;

@@ -4,7 +4,9 @@
 #include <Logging.h>
 #include <ObfuscationUtils.h>
 
+#include <array>
 #include <cctype>
+#include <mutex>
 
 #include "AtomicFile.h"
 
@@ -23,6 +25,64 @@ const atomic_file::Operations ATOMIC_OPS{
     [](void*, const char* path) { return Storage.remove(path); },
     [](void*, const char* from, const char* to) { return Storage.rename(from, to); },
 };
+
+// What each store file on the card holds since this start wrote it, so that a
+// save of the same contents is left out (idea from CrossDink, MIT). A handful of
+// files are saved over and over; an entry pushed out only costs one more write.
+struct SavedFile {
+  uint32_t path = 0;
+  uint32_t length = 0;
+  uint64_t contents = 0;
+};
+constexpr uint64_t FNV_START = 0xcbf29ce484222325ULL;
+std::array<SavedFile, 6> savedFiles{};
+size_t nextSavedFile = 0;
+std::mutex savedFilesMutex;  // stores have a mutex each, this table is shared
+
+class HashPrint final : public Print {
+ public:
+  uint64_t hash = FNV_START;
+  uint32_t length = 0;
+  using Print::write;
+  size_t write(const uint8_t value) override {
+    hash = (hash ^ value) * 0x100000001b3ULL;
+    ++length;
+    return 1;
+  }
+  size_t write(const uint8_t* data, const size_t size) override {
+    for (size_t i = 0; i < size; ++i) write(data[i]);
+    return size;
+  }
+};
+
+uint32_t pathKey(const char* path) {
+  uint64_t hash = FNV_START;
+  while (*path) hash = (hash ^ static_cast<uint8_t>(*path++)) * 0x100000001b3ULL;
+  return static_cast<uint32_t>(hash ^ (hash >> 32)) | 1U;  // 0 marks a free entry
+}
+
+bool isSaved(const char* path, const HashPrint& contents) {
+  const uint32_t key = pathKey(path);
+  std::lock_guard<std::mutex> lock(savedFilesMutex);
+  for (const auto& saved : savedFiles) {
+    if (saved.path == key) return saved.length == contents.length && saved.contents == contents.hash;
+  }
+  return false;
+}
+
+void forgetSaved(const char* path) {
+  const uint32_t key = pathKey(path);
+  std::lock_guard<std::mutex> lock(savedFilesMutex);
+  for (auto& saved : savedFiles) {
+    if (saved.path == key) saved = {};
+  }
+}
+
+void rememberSaved(const char* path, const HashPrint& contents) {
+  forgetSaved(path);
+  std::lock_guard<std::mutex> lock(savedFilesMutex);
+  savedFiles[nextSavedFile++ % savedFiles.size()] = {pathKey(path), contents.length, contents.hash};
+}
 
 enum class OrphanTemporaryStatus { None, Recovered, DiscardedTorn, ValidNotPromoted, Unreadable };
 
@@ -113,6 +173,7 @@ bool canProceedAfterOrphanRecovery(const OrphanTemporaryStatus status) {
 }  // namespace
 
 bool PersistableStoreBase::readDocFromFile(const char* path, JsonDocument& doc) {
+  forgetSaved(path);  // whoever reads the file again may have replaced it
   const std::string temporaryPath = std::string(path) + ".tmp";
   std::string recoveryPath;
   const char* readPath = path;
@@ -178,6 +239,10 @@ bool PersistableStoreBase::writeDocToFileAtomic(const char* path, const JsonDocu
     LOG_ERR("PERSIST", "Incomplete JSON document for %s", path);
     return false;
   }
+  HashPrint contents;
+  serializeJson(doc, static_cast<Print&>(contents));
+  if (isSaved(path, contents) && Storage.exists(path)) return true;
+  forgetSaved(path);
   if (!recoverAtomicFile(path)) return false;
   Storage.mkdir("/.crosspoint");
   // Two small cold-path names; stream the JSON instead of allocating its full
@@ -186,9 +251,8 @@ bool PersistableStoreBase::writeDocToFileAtomic(const char* path, const JsonDocu
   const std::string backup = std::string(path) + ".bak";
   HalFile file;
   if (!Storage.openFileForWrite("PERSIST", temporary.c_str(), file)) return false;
-  const size_t expected = measureJson(doc);
-  const size_t written = serializeJson(doc, file);
-  const bool synced = written == expected && file.sync();
+  const size_t written = serializeJson(doc, static_cast<Print&>(file));
+  const bool synced = written == contents.length && file.sync();
   const bool closed = file.close();
   if (!synced || !closed) {
     LOG_ERR("PERSIST", "Could not write/sync %s", temporary.c_str());
@@ -199,5 +263,6 @@ bool PersistableStoreBase::writeDocToFileAtomic(const char* path, const JsonDocu
     LOG_ERR("PERSIST", "Could not publish %s; previous settings retained for recovery", path);
     return false;
   }
+  rememberSaved(path, contents);
   return true;
 }

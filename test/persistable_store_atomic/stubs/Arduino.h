@@ -1,4 +1,6 @@
 #pragma once
+#include <cstddef>
+#include <cstdint>
 
 #include <cstddef>
 #include <cstdint>
@@ -24,4 +26,11 @@ class String : public std::string {
     append(reinterpret_cast<const char*>(value), length);
     return length;
   }
+};
+
+class Print {
+ public:
+  virtual ~Print() = default;
+  virtual size_t write(uint8_t value) = 0;
+  virtual size_t write(const uint8_t* data, size_t length) = 0;
 };

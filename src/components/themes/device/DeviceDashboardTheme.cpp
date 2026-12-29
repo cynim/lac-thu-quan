@@ -257,7 +257,7 @@ void drawBook(GfxRenderer& renderer, const DeviceDashboardTheme::Layout& layout,
     if (filled > 0) renderer.fillRect(left, y, filled, kBarHeight, true);
     y += kBarHeight + 3;
     char label[48];
-    snprintf(label, sizeof(label), "%.0f%%", percent);
+    snprintf(label, sizeof(label), "%d%%", static_cast<int>(percent + 0.5f));
     renderer.drawText(SMALL_FONT_ID, left, y, label);
     if (data.bookSecondsLeft > 0) {
       char duration[24];

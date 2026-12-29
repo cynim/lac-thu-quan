@@ -49,7 +49,7 @@ int drawProgress(const GfxRenderer& renderer, const int x, int y, const int widt
   if (filled > 0) renderer.fillRect(x, y, filled, kBarHeight, true);
   y += kBarHeight + 4;
   char text[48];
-  snprintf(text, sizeof(text), "%.0f%%", percent);
+  snprintf(text, sizeof(text), "%d%%", static_cast<int>(percent + 0.5f));
   renderer.drawText(UI_10_FONT_ID, x, y, text, true, kBold);
   if (data.bookSecondsLeft > 0) {
     char duration[24];

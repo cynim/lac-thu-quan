@@ -16,7 +16,11 @@ const char* firstPath(const JsonDocument& doc) { return doc["books"][0]["path"] 
 
 class PersistableStoreAtomicTest : public testing::Test {
  protected:
-  void SetUp() override { Storage.reset(); }
+  void SetUp() override {
+    Storage.reset();
+    JsonDocument doc;
+    PersistableStoreBase::readDocFromFile(STORE_PATH, doc);  // forget what the test before saved
+  }
 };
 
 TEST_F(PersistableStoreAtomicTest, RestoresOriginalWhenReplacementRenameFails) {
@@ -192,4 +196,18 @@ TEST_F(PersistableStoreAtomicTest, OrphanMustContainOneCompleteStoreDocument) {
   JsonDocument loaded;
   ASSERT_TRUE(PersistableStoreBase::readDocFromFile(STORE_PATH, loaded));
   EXPECT_TRUE(loaded.is<JsonArray>());
+}
+
+TEST_F(PersistableStoreAtomicTest, SkipsUnchangedContentsPerFile) {
+  constexpr char OTHER_PATH[] = "/.crosspoint/other.json";
+  ASSERT_TRUE(PersistableStoreBase::writeDocToFile(STORE_PATH, documentWithPath("/a.epub")));
+  ASSERT_TRUE(PersistableStoreBase::writeDocToFile(OTHER_PATH, documentWithPath("/a.epub")));
+  const size_t writes = Storage.writeAttempts;
+  ASSERT_TRUE(PersistableStoreBase::writeDocToFile(STORE_PATH, documentWithPath("/a.epub")));
+  ASSERT_TRUE(PersistableStoreBase::writeDocToFile(OTHER_PATH, documentWithPath("/a.epub")));
+  EXPECT_EQ(Storage.writeAttempts, writes);
+  ASSERT_TRUE(PersistableStoreBase::writeDocToFile(STORE_PATH, documentWithPath("/b.epub")));
+  EXPECT_EQ(Storage.writeAttempts, writes + 1);
+  ASSERT_TRUE(PersistableStoreBase::writeDocToFile(STORE_PATH, documentWithPath("/a.epub")));
+  EXPECT_EQ(Storage.writeAttempts, writes + 2);
 }

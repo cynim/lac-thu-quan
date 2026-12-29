@@ -8,7 +8,7 @@
 #include <string>
 #include <unordered_map>
 
-class HalFile {
+class HalFile : public Print {
  public:
   explicit HalFile(String content = {}) : content(std::move(content)) {}
   explicit HalFile(std::string* output, bool shortWrite, bool syncOk, bool closeOk)
@@ -23,12 +23,12 @@ class HalFile {
     position += count;
     return static_cast<int>(count);
   }
-  size_t write(const uint8_t* bytes, size_t length) {
+  size_t write(const uint8_t* bytes, size_t length) override {
     if (shortWrite && length) --length;
     if (output) output->append(reinterpret_cast<const char*>(bytes), length);
     return length;
   }
-  size_t write(uint8_t byte) { return write(&byte, 1); }
+  size_t write(uint8_t byte) override { return write(&byte, 1); }
   bool sync() { return syncOk; }
   bool close() {
     content.clear();

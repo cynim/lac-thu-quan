@@ -133,7 +133,7 @@ void drawLine(const GfxRenderer& renderer, const int font, const int x, const in
 // "38%": the digits in the large face, which holds no percent sign.
 void drawPercent(const GfxRenderer& renderer, const int right, const int middle, const float percent) {
   char digits[8];
-  snprintf(digits, sizeof(digits), "%.0f", std::clamp(percent, 0.0f, 100.0f));
+  snprintf(digits, sizeof(digits), "%d", static_cast<int>(std::clamp(percent, 0.0f, 100.0f) + 0.5f));
   const int signWidth = renderer.getTextWidth(UI_12_FONT_ID, "%", kBold);
   const int digitsWidth = renderer.getTextWidth(DASH_CLOCK_FONT_ID, digits, kBold);
   const int y = middle - renderer.getLineHeight(DASH_CLOCK_FONT_ID) / 2;
@@ -185,7 +185,7 @@ void drawDate(const GfxRenderer& renderer, const Layout& layout, const RecentBoo
     y += body;
     if (percent < 0.0f) return;
     renderer.drawLine(cx - 34, y + 7, cx + 34, y + 7, 2, true);
-    snprintf(day, sizeof(day), "%.0f%%", std::clamp(percent, 0.0f, 100.0f));
+    snprintf(day, sizeof(day), "%d%%", static_cast<int>(std::clamp(percent, 0.0f, 100.0f) + 0.5f));
     dashparts::drawCentered(renderer, UI_12_FONT_ID, cx, y + 15, day, kBold);
     return;
   }
