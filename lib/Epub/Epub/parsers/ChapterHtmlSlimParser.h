@@ -59,6 +59,10 @@ class ChapterHtmlSlimParser {
   int headingDepth = -1;
   int headingGroupDepth = -1;
   bool headingOpenerActive = false;
+  uint8_t brRun = 0;                 // <br>s in a row, without text between them
+  bool brRunAfterText = false;       // that row follows text, not a heading or a block start
+  bool brParagraphHasLines = false;  // the text before it had single <br>s inside
+  bool brEndsParagraph = false;      // the <br> being handled ends a paragraph
   // buffer for building up words from characters, will auto break if longer than this
   // leave one char at end for null pointer
   char inlineWordBuffer[MAX_WORD_SIZE + 1] = {};

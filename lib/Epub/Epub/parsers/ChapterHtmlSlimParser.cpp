@@ -1577,8 +1577,9 @@ void ChapterHtmlSlimParser::startNewTextBlock(const BlockStyle& blockStyle) {
         // The empty block was created by a <br> section separator. Inject a full line of
         // blank space before the following paragraph so the scene/section break is visible.
         // This only fires when the <br> block stayed empty (i.e. no inline text was added).
-        const int16_t lineHeight = static_cast<int16_t>(effectiveLineHeight());
-        incoming.marginTop = static_cast<int16_t>(incoming.marginTop + lineHeight);
+        const int lineHeight = effectiveLineHeight();
+        const int gap = !brEndsParagraph ? lineHeight : extraParagraphSpacing ? lineHeight / 2 : 0;
+        incoming.marginTop = static_cast<int16_t>(incoming.marginTop + gap);
       }
 
       // The stack accumulates horizontal properties from ancestors. Vertical margins are
@@ -3934,6 +3935,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
   if (matches(name, HEADER_TAGS, std::size(HEADER_TAGS))) {
     self->headingDepth = self->depth;
     self->headingOpenerActive = true;
+    self->brRun = 0;
     self->currentCssStyle = cssStyle;
     auto headerBlockStyle = BlockStyle::fromCssStyle(cssStyle, emSize, CssTextAlign::Center, self->viewportWidth);
     headerBlockStyle.fontSize = fontStyle.fontSize;
@@ -3966,12 +3968,39 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
       // Use the active stack style rather than the current block so styles
       // from a closed element cannot leak into the next paragraph.
       BlockStyle brStyle = self->blockStyleBuf_[self->blockStyleCount_ - 1];
+      const bool afterText =
+          self->currentTextBlock && (!self->currentTextBlock->isEmpty() || self->wordsExtractedInBlock > 0);
       if (self->currentTextBlock && !self->currentTextBlock->isEmpty()) {
         brStyle = brStyle.withoutTop().withoutBottom();
       }
       brStyle.fromBrElement = true;
+
+      // Many files have no <p> at all and end every paragraph with <br><br>.
+      // Such a pair is a paragraph break and follows the reader's paragraph
+      // settings. A third <br> still leaves a blank line (a scene break), and so
+      // does a pair after lines ended by single <br>s (the stanzas of a poem).
+      if (afterText) {
+        self->brParagraphHasLines = self->brRun == 1 && self->brRunAfterText;
+        self->brRunAfterText = true;
+        self->brRun = 1;
+      } else {
+        if (self->brRun == 0) self->brRunAfterText = false;
+        if (self->brRun < UINT8_MAX) ++self->brRun;
+      }
+      const bool runningText = brStyle.alignment == CssTextAlign::Left || brStyle.alignment == CssTextAlign::Justify ||
+                               brStyle.alignment == CssTextAlign::None;
+      if (self->brRun >= 2 && runningText && self->tableDepth == 0 && !self->brParagraphHasLines) {
+        if (self->forceParagraphIndents && (!brStyle.textIndentDefined || brStyle.textIndent == 0)) {
+          brStyle.textIndentDefined = true;
+          brStyle.textIndent = static_cast<int16_t>(emSize);
+        }
+        self->brEndsParagraph = self->brRun == 2 && self->brRunAfterText &&
+                                (self->forceParagraphIndents || self->extraParagraphSpacing);
+      }
       self->startNewTextBlock(brStyle);
+      self->brEndsParagraph = false;
     } else {
+      self->brRun = 0;
       self->currentCssStyle = cssStyle;
       self->openBoxScope(userAlignmentBlockStyle, cssStyle);
       const auto accumulated = self->pushBlockStyle(userAlignmentBlockStyle, cssStyle, emSize);
