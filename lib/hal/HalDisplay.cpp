@@ -301,10 +301,15 @@ bool HalDisplay::displayBalancedForSleep() {
   // The HALF bank drives each pixel fully to its color (24 frames), so the
   // negative and then the picture clear that trace and cancel out in charge.
   // HALF goes to the driver directly: displayBuffer() would make it a resync.
-  invert();
-  einkDisplay.displayBuffer(EInkDisplay::HALF_REFRESH, false);
-  invert();
-  einkDisplay.displayBuffer(EInkDisplay::HALF_REFRESH, false);
+  // The driver still turns the first HALF into its weaker full refresh when it
+  // owes one: after a gray picture, or within two paints of a start. Whether it
+  // does cannot be asked, so the pair runs twice; the second is always HALF.
+  for (int pair = 0; pair < 2; ++pair) {
+    invert();
+    einkDisplay.displayBuffer(EInkDisplay::HALF_REFRESH, false);
+    invert();
+    einkDisplay.displayBuffer(EInkDisplay::HALF_REFRESH, false);
+  }
   // Repeating the frame drives almost nothing: its idle frames let the panel
   // settle before the rails go down.
   einkDisplay.displayBuffer(EInkDisplay::FAST_REFRESH, true);

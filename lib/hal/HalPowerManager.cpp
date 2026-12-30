@@ -264,7 +264,13 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
     // previous screens show again. A new press ends the wait and wakes at once.
     const int8_t power = BoardConfig::ACTIVE.input.power;
     const unsigned long start = millis();
-    while (millis() - start < PANEL_DISCHARGE_MS && digitalRead(power) == HIGH) delay(10);
+    // The contacts of the button just let go can bounce: only a steady press
+    // counts, or the wait would now and then end at once.
+    int pressedPolls = 0;
+    while (millis() - start < PANEL_DISCHARGE_MS && pressedPolls < 5) {
+      pressedPolls = digitalRead(power) == LOW ? pressedPolls + 1 : 0;
+      delay(10);
+    }
   }
   esp_sleep_config_gpio_isolate();
   freeink::PowerManager::armPowerButtonWakeup();
