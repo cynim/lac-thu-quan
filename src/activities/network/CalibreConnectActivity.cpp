@@ -138,6 +138,10 @@ void CalibreConnectActivity::loop() {
       }
     }
     lastHandleClientTime = millis();
+    if (webServer->idleMs() >= CrossPointWebServer::IDLE_CLOSE_MS) {
+      LOG_INF("CAL", "Calibre connection unused for 15 minutes, closing");
+      exitRequested = true;
+    }
 
     const auto status = webServer->getWsUploadStatus();
     RenderLock lock;  // Publish upload strings and their counters together with respect to render().

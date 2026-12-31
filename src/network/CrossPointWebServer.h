@@ -64,6 +64,12 @@ class CrossPointWebServer {
   // Check if server is running
   bool isRunning() const { return running; }
 
+  // Milliseconds since a client last asked for or sent anything. A plugin page
+  // left open polls for jobs by itself, which does not count as use.
+  unsigned long idleMs() const { return millis() - lastClientActivity; }
+  // File Transfer keeps Wi-Fi and the CPU at full power, so it closes by itself.
+  static constexpr unsigned long IDLE_CLOSE_MS = 15UL * 60UL * 1000UL;
+
   WsUploadStatus getWsUploadStatus() const;
 
   // Borrowed callback/context, owned by the activity that owns this server.
@@ -77,6 +83,7 @@ class CrossPointWebServer {
   uint16_t getPort() const { return port; }
 
  private:
+  unsigned long lastClientActivity = 0;
   std::unique_ptr<WebServer> server = nullptr;
   std::unique_ptr<WebSocketsServer> wsServer = nullptr;
   bool running = false;

@@ -2,12 +2,16 @@
 #include <string>
 
 #include "ReaderSession.h"
+#include "util/BatteryDiagnosticLog.h"
 
 // Reader callers serialize these small fields with RenderLock. Rendering only
 // records scalars; the main loop and exit path perform SD writes.
 class PluginReaderEvents {
  public:
-  void noteTurn(bool forward) { session.noteTurn(forward, true); }
+  void noteTurn(bool forward) {
+    session.noteTurn(forward, true);
+    BatteryDiagnosticLog::notePageTurn();
+  }
   void rendered(int progressBasisPoints);
   // Main-loop polling must never wait for a page render.
   void pollWhenIdle(const std::string& book);

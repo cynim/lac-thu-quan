@@ -22,10 +22,14 @@
 // Rows are appended to /battery_log.csv as:
 //   timestamp,uptime_ms,soc,mv,charging,event,version,git_sha,git_dirty,device,wake_route
 //   ,display_soc,usb,charge_done,charger_status,estimate_state,settle_ms,sample_age_ms,resumed
+//   ,reason,idle_s,wifi_s,light,warmth,pages
+// idle_s is the time since the last button or touch, wifi_s how long the radio
+// was on and pages the page turns, all since this start. light is empty on
+// readers without a front light and 0 while it is off.
 // A field that could not be read is written empty rather than as a plausible
 // zero. The timestamp is local wall-clock at minute resolution - HalClock does
 // not expose the RTC's seconds - so use uptime_ms to order rows within one
-// wake. Older logs are preserved as /battery_log_v1.csv or /battery_log_v2.csv
+// wake. Older logs are preserved as /battery_log_v1.csv to /battery_log_v3.csv
 // (numbered suffixes on collision). Unknown headers are never overwritten.
 // Picco mv is the median of three immediate ADC conversions; soc is the fresh
 // voltage-curve estimate. display_soc is the last UI estimate, not forced fresh
@@ -51,6 +55,7 @@ enum class Event : uint8_t {
   Wake,  // any startup that reaches a mounted SD card, cold boot included
   Sleep,
   ChargeComplete,
+  Restart,  // a restart the firmware chose, mostly on entering or leaving Wi-Fi
 };
 
 #if CROSSINK_BATTERY_DIAG_LOG
@@ -59,7 +64,13 @@ bool enabled();
 // diagnostic must not be able to take down the boot or sleep path it sits in.
 // deviceName is the runtime board profile name. wakeRoute applies only to a
 // Wake event; pass nullptr for Sleep.
-void record(Event event, const char* deviceName, const char* wakeRoute = nullptr);
+// reason: the chip's reset reason for Wake (PANIC, TASK_WDT, BROWNOUT and the
+// like are faults), "timeout" or "button" for Sleep.
+void record(Event event, const char* deviceName, const char* wakeRoute = nullptr, const char* reason = nullptr);
+// Counters since this start, written with the row that ends it.
+void noteInput();
+void notePageTurn();
+void noteWifi(bool on);  // main loop, every pass
 #if FREEINK_DEVICE_PICCO
 void noteUsbDisconnected();
 // Capture the foreground status bar during rendering and publish its value once the paint returns.
@@ -73,7 +84,10 @@ void pollChargeComplete(const char* deviceName, const int* sleepDisplayPercent =
 #endif
 #else
 inline bool enabled() { return false; }
-inline void record(Event, const char* = nullptr, const char* = nullptr) {}
+inline void record(Event, const char* = nullptr, const char* = nullptr, const char* = nullptr) {}
+inline void noteInput() {}
+inline void notePageTurn() {}
+inline void noteWifi(bool) {}
 #endif
 
 }  // namespace BatteryDiagnosticLog

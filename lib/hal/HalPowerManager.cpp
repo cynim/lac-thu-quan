@@ -1,5 +1,7 @@
 #include "HalPowerManager.h"
 
+#include "BatteryCurve.h"
+
 #include <BoardConfig.h>
 #include <Logging.h>
 #include <PowerManager.h>
@@ -384,7 +386,7 @@ uint16_t HalPowerManager::getBatteryPercentage() const {
   const bool hasGauge = BoardConfig::ACTIVE.batteryGauge.gaugeAddr != 0;
   const unsigned long now = millis();
   if (_batteryPollStarted && (now - _batteryLastPollMs) < BATTERY_POLL_MS) {
-    return hasGauge ? _batteryCachedPercent : _batteryCachedPercent / 10;
+    return hasGauge ? _batteryCachedPercent : _batteryShownPercent;
   }
 
   _batteryLastPollMs = now;
@@ -399,14 +401,16 @@ uint16_t HalPowerManager::getBatteryPercentage() const {
   }
 
   // Smooth once per poll, independent of how many times the UI measures or draws it.
-  const uint16_t percent = battery.readPercentage();
+  const int tenths = battery_curve::tenthsFromMillivolts(battery.readMillivolts());
   if (!_batteryPollStarted) {
-    _batteryCachedPercent = 10 * percent;
+    _batteryCachedPercent = tenths;
+    _batteryShownPercent = (tenths + 5) / 10;
   } else {
-    _batteryCachedPercent = (_batteryCachedPercent * 9 + percent * 10) / 10;
+    _batteryCachedPercent = (_batteryCachedPercent * 9 + tenths) / 10;
+    _batteryShownPercent = battery_curve::shownPercent(_batteryCachedPercent, _batteryShownPercent);
   }
   _batteryPollStarted = true;
-  return _batteryCachedPercent / 10;
+  return _batteryShownPercent;
 }
 
 #if CROSSINK_BATTERY_DIAG_LOG
@@ -446,7 +450,7 @@ bool HalPowerManager::getBatteryDiagnostics(BatteryDiagnostics& out, const Charg
 #else
   out.displayedKnown = _batteryPollStarted;
   out.displayedPercent =
-      BoardConfig::ACTIVE.batteryGauge.gaugeAddr != 0 ? _batteryCachedPercent : _batteryCachedPercent / 10;
+      BoardConfig::ACTIVE.batteryGauge.gaugeAddr != 0 ? _batteryCachedPercent : _batteryShownPercent;
   out.sampleAgeMs = millis() - _batteryLastPollMs;
 #endif
   return true;

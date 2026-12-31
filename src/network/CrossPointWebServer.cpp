@@ -489,7 +489,14 @@ void CrossPointWebServer::begin() {
   // are answered in handleNotFound().
   server->enableCORS(true);
 
+  lastClientActivity = millis();
 #ifndef SIMULATOR
+  server->addMiddleware([this](WebServer& request, Middleware::Callback next) {
+    const bool handled = next();
+    // After next(): a long upload or download ends here.
+    if (request.uri() != "/api/plugin-jobs/claim") lastClientActivity = millis();
+    return handled;
+  });
   // Run before WebDAV's catch-all GET handler; never redirect body methods.
   if (apMode) {
     server->addMiddleware([](WebServer& request, Middleware::Callback next) {
@@ -2533,6 +2540,7 @@ void CrossPointWebServer::wsEventCallback(uint8_t num, WStype_t type, uint8_t* p
 //   4. Server sends TEXT "DONE" or "ERROR:<message>" when complete
 void CrossPointWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
   if (num < WEBSOCKETS_SERVER_CLIENT_MAX) wsLastActivity[num] = type == WStype_DISCONNECTED ? 0 : millis();
+  lastClientActivity = millis();
   switch (type) {
     case WStype_DISCONNECTED:
       LOG_DBG("WS", "Client %u disconnected", num);

@@ -523,6 +523,7 @@ static bool restartWithSilentToken(const uint32_t target, const uint32_t payload
   if (target == static_cast<uint32_t>(NetworkBootTarget::KOREADER_SYNC)) renderer.clearScreen();
   GUI.drawPopup(renderer, tr(STR_LOADING));
   delay(50);
+  if (!restoreUsbSerial) BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Restart, BoardConfig::ACTIVE.name);
   // The last popup can read SD fonts. Flush after it, while rendering is
   // quiescent; a successfully detached USB volume must never be reopened here.
   if (!syncStorageBeforeTransition()) {
@@ -1505,7 +1506,10 @@ static void sleepWithChargingPreparation(SleepRequest request) {
 
   // Last chance to sample: startDeepSleep() cuts the SD rail on X3, so nothing
   // can be written again until the next wake.
-  BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Sleep, BoardConfig::ACTIVE.name);
+  BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Sleep, BoardConfig::ACTIVE.name, nullptr,
+                               request.trigger == SleepTrigger::Timeout       ? "timeout"
+                               : request.trigger == SleepTrigger::PowerButton ? "button"
+                                                                              : "prepare");
   std::optional<RenderLock> storageSleepLock;
   if (!RenderLock::heldByCurrentTask()) storageSleepLock.emplace();
   libraryScanSleepToken.save(!library::libraryIndexNeedsRefresh());
@@ -2040,7 +2044,7 @@ void setup() {
   mirrorWakeShortPressToNvs();
   // Needs SETTINGS for the clock's UTC offset, so it cannot run any earlier.
   BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Wake, BoardConfig::ACTIVE.name,
-                               wakeupRouteName(wakeupReason));
+                               wakeupRouteName(wakeupReason), resetReasonName(esp_reset_reason()));
   const bool isSleepWake = wakeupReason == HalGPIO::WakeupReason::PowerButton;
   I18N.begin(SETTINGS.languageCode, SETTINGS.languageCacheGeneration);
   HyphenationPackStore::begin();
@@ -2577,7 +2581,11 @@ void loop() {
   }
   if (userInputReceived) {
     activityManager.notifyUserInput();
+    BatteryDiagnosticLog::noteInput();
   }
+#if CROSSINK_BATTERY_DIAG_LOG
+  BatteryDiagnosticLog::noteWifi(WiFi.getMode() != WIFI_MODE_NULL);
+#endif
 
   // Let wake continue as soon as its hold has been verified. The release can
   // arrive after setup, so consume that one input frame rather than making it
@@ -2800,8 +2808,10 @@ void loop() {
   mappedInputManager.clearDeferredHomeGesture();
 #endif
   const unsigned long activityDuration = millis() - activityStartTime;
-  // A blocking activity (for example an OPDS download) is not idle time.
-  lastActivityTime += activityDuration;
+  // A blocking activity (for example an OPDS download) is not idle time. The
+  // short slices in which a reader lays out later pages are: adding those up put
+  // auto-sleep off by several minutes, and longer on the X3 and X4.
+  if (activityDuration >= 1000) lastActivityTime += activityDuration;
 
 #ifdef SIMULATOR
   runSimulatorSmokeTestTick();

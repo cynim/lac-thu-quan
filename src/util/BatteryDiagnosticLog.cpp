@@ -3,6 +3,7 @@
 #if CROSSINK_BATTERY_DIAG_LOG
 
 #include <Arduino.h>
+#include <HalFrontlight.h>
 #include <HalStorage.h>
 #include <Logging.h>
 
@@ -21,9 +22,13 @@ constexpr char LOG_PATH[] = "/battery_log.csv";
 constexpr char LEGACY_LOG_HEADER[] = "timestamp,uptime_ms,soc,mv,charging,event\n";
 constexpr char V2_LOG_HEADER[] =
     "timestamp,uptime_ms,soc,mv,charging,event,version,git_sha,git_dirty,device,wake_route\n";
-constexpr char LOG_HEADER[] =
+constexpr char V3_LOG_HEADER[] =
     "timestamp,uptime_ms,soc,mv,charging,event,version,git_sha,git_dirty,device,wake_route,"
     "display_soc,usb,charge_done,charger_status,estimate_state,settle_ms,sample_age_ms,resumed\n";
+constexpr char LOG_HEADER[] =
+    "timestamp,uptime_ms,soc,mv,charging,event,version,git_sha,git_dirty,device,wake_route,"
+    "display_soc,usb,charge_done,charger_status,estimate_state,settle_ms,sample_age_ms,resumed,"
+    "reason,idle_s,wifi_s,light,warmth,pages\n";
 
 // A runaway guard, not an expected operating point: a wake/sleep pair costs
 // only a few hundred bytes, so a device cycled 20 times a day takes months to get
@@ -47,7 +52,7 @@ constexpr size_t HEADER_PROBE_LEN = sizeof(LOG_HEADER) > sizeof(LEGACY_LOG_HEADE
                                                                                    : sizeof(LEGACY_LOG_HEADER);
 // Main-loop wake/sleep events only. Keep the larger row off the task stack;
 // these writes are opt-in.
-char row[320];
+char row[400];
 constexpr unsigned MAX_LEGACY_ARCHIVES = 100;
 
 const char* eventName(const Event event) {
@@ -58,6 +63,8 @@ const char* eventName(const Event event) {
       return "charge_complete";
     case Event::Sleep:
       return "sleep";
+    case Event::Restart:
+      return "restart";
   }
   return "unknown";
 }
@@ -116,7 +123,7 @@ bool preserveLegacyLog(unsigned version) {
 
 // Do not append expanded rows to an old header: spreadsheet importers would
 // silently put the new values in unlabeled columns. Preserve the original
-// diagnostic evidence and begin a clean v3 log instead.
+// diagnostic evidence and begin a clean log instead.
 bool prepareLogSchema() {
   if (!Storage.exists(LOG_PATH)) return true;
 
@@ -139,6 +146,10 @@ bool prepareLogSchema() {
     } else {
       file.seekSet(0);
       if (hasHeader(file, V2_LOG_HEADER, sizeof(V2_LOG_HEADER) - 1)) legacyVersion = 2;
+      if (legacyVersion == 0) {
+        file.seekSet(0);
+        if (hasHeader(file, V3_LOG_HEADER, sizeof(V3_LOG_HEADER) - 1)) legacyVersion = 3;
+      }
     }
   }
   file.close();
@@ -151,8 +162,14 @@ bool prepareLogSchema() {
   return preserveLegacyLog(legacyVersion);
 }
 
+std::atomic<uint32_t> lastInputMs{0};
+std::atomic<uint32_t> pageTurns{0};
+uint32_t wifiMs = 0;
+uint32_t wifiSeenAt = 0;  // 0 while the radio is off
+
 bool append(Event event, const char* deviceName, const char* wakeRoute,
-            const HalPowerManager::BatteryDiagnostics& battery, const int* painted = nullptr) {
+            const HalPowerManager::BatteryDiagnostics& battery, const int* painted = nullptr,
+            const char* reason = nullptr) {
   if (!prepareLogSchema()) return false;
 
   HalFile file = Storage.open(LOG_PATH, O_WRONLY | O_CREAT | O_APPEND);
@@ -202,11 +219,22 @@ bool append(Event event, const char* deviceName, const char* wakeRoute,
   formatOptional(extra[5], sizeof(extra[5]), battery.estimateState >= 0 && battery.displayedKnown, battery.settlingMs);
   formatOptional(extra[6], sizeof(extra[6]), battery.displayedKnown, battery.sampleAgeMs);
   formatOptional(extra[7], sizeof(extra[7]), battery.estimateState >= 0, battery.resumed);
-  const int rowLen = snprintf(row, sizeof(row), "%s,%lu,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n",
+  const bool hasLight = Frontlight.present();
+  char light[SOC_LEN];
+  char warmth[SOC_LEN];
+  formatOptional(light, sizeof(light), hasLight, Frontlight.isOn() ? Frontlight.brightness() : 0);
+  formatOptional(warmth, sizeof(warmth), hasLight && Frontlight.hasColorTemperature(), Frontlight.warmth());
+  const uint32_t nowMs = millis();
+  const uint32_t radioMs = wifiMs + (wifiSeenAt ? nowMs - wifiSeenAt : 0);
+  const int rowLen = snprintf(row, sizeof(row),
+                              "%s,%lu,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%lu,%lu,%s,%s,%lu\n",
                               timestamp, static_cast<unsigned long>(millis()), soc, millivolts, charging,
                               eventName(event), version, AppVersion::gitSha(), AppVersion::gitDirtyFlag(),
                               deviceName ? deviceName : "", wakeRoute ? wakeRoute : "", extra[0], extra[1], extra[2],
-                              extra[3], extra[4], extra[5], extra[6], extra[7]);
+                              extra[3], extra[4], extra[5], extra[6], extra[7], reason ? reason : "",
+                              static_cast<unsigned long>((nowMs - lastInputMs.load()) / 1000),
+                              static_cast<unsigned long>(radioMs / 1000), light, warmth,
+                              static_cast<unsigned long>(pageTurns.load()));
   if (rowLen <= 0 || static_cast<size_t>(rowLen) >= sizeof(row)) {
     file.close();
     LOG_ERR("BATLOG", "Battery sample did not fit the row buffer");
@@ -240,10 +268,18 @@ std::atomic<DisplayReading> paintedReading{DisplayReading{}};
 
 bool enabled() { return SETTINGS.batteryLogging != 0; }
 
-void record(const Event event, const char* deviceName, const char* wakeRoute) {
+void noteInput() { lastInputMs.store(millis()); }
+void notePageTurn() { pageTurns.fetch_add(1); }
+void noteWifi(const bool on) {
+  const uint32_t now = millis() | 1U;
+  if (wifiSeenAt) wifiMs += now - wifiSeenAt;
+  wifiSeenAt = on ? now : 0;
+}
+
+void record(const Event event, const char* deviceName, const char* wakeRoute, const char* reason) {
   if (!enabled()) return;
   HalPowerManager::BatteryDiagnostics sample;
-  if (powerManager.getBatteryDiagnostics(sample)) append(event, deviceName, wakeRoute, sample);
+  if (powerManager.getBatteryDiagnostics(sample)) append(event, deviceName, wakeRoute, sample, nullptr, reason);
 }
 
 #if FREEINK_DEVICE_PICCO

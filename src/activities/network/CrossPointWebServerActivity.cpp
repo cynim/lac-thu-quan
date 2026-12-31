@@ -520,6 +520,11 @@ void CrossPointWebServerActivity::loop() {
         }
       }
       lastHandleClientTime = millis();
+      if (webServer->idleMs() >= CrossPointWebServer::IDLE_CLOSE_MS) {
+        LOG_INF("WEBACT", "File Transfer unused for 15 minutes, closing");
+        exitToOrigin();
+        return;
+      }
     }
   }
 }
