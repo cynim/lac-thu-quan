@@ -11,6 +11,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <memory>
+#include <utility>
 
 #include "BitmapHelpers.h"
 #include "Memory.h"
@@ -729,13 +731,15 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(FsFile& pngFile, Print& bmpOu
   // Scaling accumulators
   std::unique_ptr<uint32_t[]> rowAccum;
   std::unique_ptr<uint32_t[]> rowCount;
+  std::unique_ptr<uint8_t[]> averageRow;
   int currentOutY = 0;
   uint32_t nextOutY_srcStart = 0;
 
   if (needsScaling) {
     rowAccum = makeUniqueNoThrow<uint32_t[]>(outWidth);
     rowCount = makeUniqueNoThrow<uint32_t[]>(outWidth);
-    if (!rowAccum || !rowCount) {
+    averageRow = makeUniqueNoThrow<uint8_t[]>(outWidth);
+    if (!rowAccum || !rowCount || !averageRow) {
       LOG_ERR("PNG", "OOM: scaling accumulators");
       return false;
     }
@@ -744,6 +748,48 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(FsFile& pngFile, Print& bmpOu
 
   bool success = true;
   uint8_t rowsSinceYield = 0;
+
+  // Dithers one finished gray row and writes it.
+  const auto writeGrayRow = [&](const uint8_t* gray) {
+    memset(rowBuffer, 0, bytesPerRow);
+    if (eightBit) {
+      for (int x = 0; x < outWidth; x++) rowBuffer[x] = adjustPixel(gray[x]);
+    } else if (oneBit) {
+      for (int x = 0; x < outWidth; x++) {
+        rowBuffer[x / 8] |= atkinson1BitDitherer->processPixel(gray[x], x) << (7 - (x % 8));
+      }
+      atkinson1BitDitherer->nextRow();
+    } else {
+      for (int x = 0; x < outWidth; x++) {
+        const uint8_t level = adjustPixel(gray[x]);
+        uint8_t twoBit;
+        if (atkinsonDitherer) {
+          twoBit = atkinsonDitherer->processPixel(level, x);
+        } else if (fsDitherer) {
+          twoBit = fsDitherer->processPixel(level, x);
+        } else {
+          twoBit = quantize(level, x, currentOutY);
+        }
+        rowBuffer[x / 4] |= twoBit << (6 - ((x * 2) % 8));
+      }
+      if (atkinsonDitherer)
+        atkinsonDitherer->nextRow();
+      else if (fsDitherer)
+        fsDitherer->nextRow();
+    }
+    bmpOut.write(rowBuffer, bytesPerRow);
+    currentOutY++;
+    yieldDuringDecode(rowsSinceYield);
+  };
+
+  // A picture smaller than its box is enlarged between its pixels, as in
+  // JpegToBmpConverter; repeating them leaves steps in the letters. The rows
+  // take the place of the sums, which only shrinking needs.
+  constexpr uint32_t kOne = 1u << 16;
+  const bool smoothUpscale = needsScaling && geometry.scaleX_fp <= kOne && geometry.scaleY_fp <= kOne;
+  uint8_t* smoothAbove = reinterpret_cast<uint8_t*>(rowAccum.get());
+  uint8_t* smoothBelow = smoothUpscale ? smoothAbove + outWidth : nullptr;
+  uint8_t* smoothOut = smoothUpscale ? smoothBelow + outWidth : nullptr;
 
   // Process each scanline
   for (uint32_t y = 0; y < height; y++) {
@@ -757,45 +803,36 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(FsFile& pngFile, Print& bmpOu
     // Batch-convert entire scanline to grayscale (one branch, tight loop)
     convertScanlineToGray(ctx, grayRow);
 
-    if (!needsScaling) {
-      // Direct output (no scaling)
-      memset(rowBuffer, 0, bytesPerRow);
+    // The next row's filter refers to this one, also where the crop leaves
+    // this one out of the picture.
+    std::swap(ctx.previousRow, ctx.currentRow);
 
-      if (eightBit) {
-        for (int x = 0; x < outWidth; x++) {
-          rowBuffer[x] = adjustPixel(grayRow[x]);
-        }
-      } else if (oneBit) {
-        for (int x = 0; x < outWidth; x++) {
-          const uint8_t bit =
-              atkinson1BitDitherer ? atkinson1BitDitherer->processPixel(grayRow[x], x) : quantize1bit(grayRow[x], x, y);
-          const int byteIndex = x / 8;
-          const int bitOffset = 7 - (x % 8);
-          rowBuffer[byteIndex] |= (bit << bitOffset);
-        }
-        if (atkinson1BitDitherer) atkinson1BitDitherer->nextRow();
-      } else {
-        for (int x = 0; x < outWidth; x++) {
-          const uint8_t gray = adjustPixel(grayRow[x]);
-          uint8_t twoBit;
-          if (atkinsonDitherer) {
-            twoBit = atkinsonDitherer->processPixel(gray, x);
-          } else if (fsDitherer) {
-            twoBit = fsDitherer->processPixel(gray, x);
-          } else {
-            twoBit = quantize(gray, x, y);
-          }
-          const int byteIndex = (x * 2) / 8;
-          const int bitOffset = 6 - ((x * 2) % 8);
-          rowBuffer[byteIndex] |= (twoBit << bitOffset);
-        }
-        if (atkinsonDitherer)
-          atkinsonDitherer->nextRow();
-        else if (fsDitherer)
-          fsDitherer->nextRow();
+    if (!needsScaling) {
+      writeGrayRow(grayRow);
+    } else if (smoothUpscale) {
+      std::swap(smoothAbove, smoothBelow);
+      for (int outX = 0; outX < outWidth; outX++) {
+        const uint64_t srcX_fp =
+            static_cast<uint64_t>(geometry.srcXOffset_fp) + static_cast<uint64_t>(outX) * geometry.scaleX_fp;
+        const uint32_t x0 = std::min(width - 1, static_cast<uint32_t>(srcX_fp >> 16));
+        const uint32_t x1 = std::min(width - 1, x0 + 1);
+        const uint32_t fx = static_cast<uint32_t>(srcX_fp & (kOne - 1));
+        smoothBelow[outX] = static_cast<uint8_t>((grayRow[x0] * (kOne - fx) + grayRow[x1] * fx) >> 16);
       }
-      bmpOut.write(rowBuffer, bytesPerRow);
-      yieldDuringDecode(rowsSinceYield);
+      // Every output row that lies between the previous source row and this one.
+      while (currentOutY < outHeight) {
+        const uint64_t srcY_fp =
+            static_cast<uint64_t>(geometry.srcYOffset_fp) + static_cast<uint64_t>(currentOutY) * geometry.scaleY_fp;
+        const uint32_t y0 = std::min(height - 1, static_cast<uint32_t>(srcY_fp >> 16));
+        const uint32_t y1 = std::min(height - 1, y0 + 1);
+        if (y1 > y) break;
+        const uint8_t* above = y0 == y ? smoothBelow : smoothAbove;
+        const uint32_t fy = static_cast<uint32_t>(srcY_fp & (kOne - 1));
+        for (int x = 0; x < outWidth; x++) {
+          smoothOut[x] = static_cast<uint8_t>((above[x] * (kOne - fy) + smoothBelow[x] * fy) >> 16);
+        }
+        writeGrayRow(smoothOut);
+      }
     } else {
       const uint64_t srcY_fp = static_cast<uint64_t>(y + 1) << 16;
       if (srcY_fp <= geometry.srcYOffset_fp) {
@@ -831,47 +868,8 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(FsFile& pngFile, Print& bmpOu
       // Output all rows whose boundaries we've crossed (handles both up and downscaling)
       // For upscaling, one source row may produce multiple output rows
       while (srcY_fp >= nextOutY_srcStart && currentOutY < outHeight) {
-        memset(rowBuffer, 0, bytesPerRow);
-
-        if (eightBit) {
-          for (int x = 0; x < outWidth; x++) {
-            const uint8_t gray = (rowCount[x] > 0) ? (rowAccum[x] / rowCount[x]) : 0;
-            rowBuffer[x] = adjustPixel(gray);
-          }
-        } else if (oneBit) {
-          for (int x = 0; x < outWidth; x++) {
-            const uint8_t gray = (rowCount[x] > 0) ? (rowAccum[x] / rowCount[x]) : 0;
-            const uint8_t bit =
-                atkinson1BitDitherer ? atkinson1BitDitherer->processPixel(gray, x) : quantize1bit(gray, x, currentOutY);
-            const int byteIndex = x / 8;
-            const int bitOffset = 7 - (x % 8);
-            rowBuffer[byteIndex] |= (bit << bitOffset);
-          }
-          if (atkinson1BitDitherer) atkinson1BitDitherer->nextRow();
-        } else {
-          for (int x = 0; x < outWidth; x++) {
-            const uint8_t gray = adjustPixel((rowCount[x] > 0) ? (rowAccum[x] / rowCount[x]) : 0);
-            uint8_t twoBit;
-            if (atkinsonDitherer) {
-              twoBit = atkinsonDitherer->processPixel(gray, x);
-            } else if (fsDitherer) {
-              twoBit = fsDitherer->processPixel(gray, x);
-            } else {
-              twoBit = quantize(gray, x, currentOutY);
-            }
-            const int byteIndex = (x * 2) / 8;
-            const int bitOffset = 6 - ((x * 2) % 8);
-            rowBuffer[byteIndex] |= (twoBit << bitOffset);
-          }
-          if (atkinsonDitherer)
-            atkinsonDitherer->nextRow();
-          else if (fsDitherer)
-            fsDitherer->nextRow();
-        }
-
-        bmpOut.write(rowBuffer, bytesPerRow);
-        currentOutY++;
-        yieldDuringDecode(rowsSinceYield);
+        for (int x = 0; x < outWidth; x++) averageRow[x] = rowCount[x] > 0 ? rowAccum[x] / rowCount[x] : 0;
+        writeGrayRow(averageRow.get());
 
         nextOutY_srcStart = static_cast<uint32_t>(static_cast<uint64_t>(geometry.srcYOffset_fp) +
                                                   static_cast<uint64_t>(currentOutY + 1) * geometry.scaleY_fp);
@@ -887,15 +885,8 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(FsFile& pngFile, Print& bmpOu
         memset(rowCount.get(), 0, outWidth * sizeof(uint32_t));
       }
     }
-
-    // Swap current/previous row buffers
-    uint8_t* temp = ctx.previousRow;
-    ctx.previousRow = ctx.currentRow;
-    ctx.currentRow = temp;
   }
 
-  if (success) {
-  }
   return success;
 }
 
