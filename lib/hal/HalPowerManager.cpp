@@ -179,6 +179,29 @@ void HalPowerManager::sleepOnExpanderKey() const {
 // Time the X3 and X4 panels get to discharge after their power-off command.
 static constexpr unsigned long PANEL_DISCHARGE_MS = 3000;
 
+// The boards whose sleep path drives GPIO13 low, which switches the battery off.
+[[maybe_unused]] static bool hasBatterySwitch(HalGPIO& gpio) {
+  return gpio.deviceIsX3() || BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4;
+}
+
+// The panel's booster capacitors are still draining after its power-off command.
+// Losing the supply or floating the bus pads now lets that charge out through the
+// glass: white areas turn gray and the previous screens show again. So this comes
+// before the battery is switched off; after it, the wait only ran on USB power.
+// A new press ends the wait, and the button then still held wakes at once.
+[[maybe_unused]] static void dischargePanel() {
+  freeink::PowerManager::waitForPowerButtonRelease();
+  const int8_t power = BoardConfig::ACTIVE.input.power;
+  const unsigned long start = millis();
+  // The contacts of the button just let go can bounce: only a steady press
+  // counts, or the wait would now and then end at once.
+  int pressedPolls = 0;
+  while (millis() - start < PANEL_DISCHARGE_MS && pressedPolls < 5) {
+    pressedPolls = digitalRead(power) == LOW ? pressedPolls + 1 : 0;
+    delay(10);
+  }
+}
+
 void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
 #if FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_PICCO
   // The light and touch share I2C. Turn the light off before touch releases it.
@@ -207,6 +230,8 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
 #endif
 
 #if !SOC_PM_SUPPORT_EXT1_WAKEUP
+  if (hasBatterySwitch(gpio)) dischargePanel();
+
   // Release every configured battery latch. BoardConfig owns the pin mapping;
   // the collision guard prevents a stale/mismatched profile from driving a
   // display or SD bus pin low and holding it through sleep.
@@ -259,21 +284,8 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
   // wake source. On the ESP32-C3 that overwrites the power pin's sleep input
   // configuration, so short presses can be missed. Isolate first, then restore
   // and arm the board-configured power pin immediately before sleeping.
-  freeink::PowerManager::waitForPowerButtonRelease();
-  if (gpio.deviceIsX3() || BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4) {
-    // The panel's booster capacitors are still draining. Floating the bus pads
-    // now lets that charge out through the glass: white areas turn gray and the
-    // previous screens show again. A new press ends the wait and wakes at once.
-    const int8_t power = BoardConfig::ACTIVE.input.power;
-    const unsigned long start = millis();
-    // The contacts of the button just let go can bounce: only a steady press
-    // counts, or the wait would now and then end at once.
-    int pressedPolls = 0;
-    while (millis() - start < PANEL_DISCHARGE_MS && pressedPolls < 5) {
-      pressedPolls = digitalRead(power) == LOW ? pressedPolls + 1 : 0;
-      delay(10);
-    }
-  }
+  // The X3 and X4 have waited already, see dischargePanel().
+  if (!hasBatterySwitch(gpio)) freeink::PowerManager::waitForPowerButtonRelease();
   esp_sleep_config_gpio_isolate();
   freeink::PowerManager::armPowerButtonWakeup();
   gpio_deep_sleep_hold_en();
